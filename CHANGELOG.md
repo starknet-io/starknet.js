@@ -1,3 +1,9 @@
+## [11.10.1](https://github.com/starknet-io/starknet.js/compare/v11.10.0...v11.10.1) (2026-11-30)
+
+### Bug Fixes
+
+- **batch:** return the node error when a whole batch is rejected ([#1769](https://github.com/starknet-io/starknet.js/issues/1769)) ([86b3c65](https://github.com/starknet-io/starknet.js/commit/86b3c6529ccc703f33d5afa4d8e438248305c2a4))
+
 # [11.10.0](https://github.com/starknet-io/starknet.js/compare/v11.9.3...v11.10.0) (2026-11-26)
 
 ### Features
