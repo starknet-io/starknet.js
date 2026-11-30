@@ -66,4 +66,22 @@ describe('extractTupleMemberTypes', () => {
       1: true,
     });
   });
+
+  test('should not split a Cairo1 member at the comma of a generic struct', () => {
+    expect(
+      extractTupleMemberTypes('(test::Pair::<core::felt252, core::integer::u8>, core::bool)')
+    ).toEqual(['test::Pair::<core::felt252, core::integer::u8>', 'core::bool']);
+  });
+
+  test('should not split a u96 at the comma of its bounds', () => {
+    // a compiled abi writes a u96 as the BoundedInt of its bounds
+    expect(
+      extractTupleMemberTypes(
+        '(core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>, core::bool)'
+      )
+    ).toEqual([
+      'core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>',
+      'core::bool',
+    ]);
+  });
 });
