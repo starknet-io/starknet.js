@@ -131,8 +131,21 @@ export class BatchClient<T extends { [key: string]: { params?: any; result?: any
       });
     }
 
-    const results = await this.batchPromises[requestId];
-    delete this.batchPromises[requestId];
+    let results: JRPC.ResponseBody[];
+    try {
+      results = await this.batchPromises[requestId];
+    } finally {
+      delete this.batchPromises[requestId];
+    }
+
+    // A node can reject the whole batch, for example when it is too large.
+    // It then answers with a single error object instead of an array.
+    // Every caller of the batch gets this error.
+    if (!Array.isArray(results)) {
+      const reply = results as { error?: JRPC.Error } | undefined;
+      if (reply?.error) return reply as TResponse;
+      throw new Error(`Unexpected reply to a batch request. Method: ${String(method)}`);
+    }
 
     // Find this request in the results and return it
     const result = results.find((res: any) => res.id === requestId);
