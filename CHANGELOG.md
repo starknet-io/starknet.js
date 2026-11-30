@@ -1,3 +1,9 @@
+## [11.10.2](https://github.com/starknet-io/starknet.js/compare/v11.10.1...v11.10.2) (2026-11-30)
+
+### Bug Fixes
+
+- **calldata:** keep a Span or fixed array of tuples whole inside a tuple ([#1771](https://github.com/starknet-io/starknet.js/issues/1771)) ([106a701](https://github.com/starknet-io/starknet.js/commit/106a70156047e6e9130c8cc6eaee2db62457989a))
+
 ## [11.10.1](https://github.com/starknet-io/starknet.js/compare/v11.10.0...v11.10.1) (2026-11-30)
 
 ### Bug Fixes
