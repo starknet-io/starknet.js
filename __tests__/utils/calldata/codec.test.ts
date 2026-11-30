@@ -101,6 +101,16 @@ const MIXED = {
   ],
 };
 
+/** A generic struct : a real abi names it with its parameters, so its name holds a comma. */
+const PAIR = {
+  type: 'struct',
+  name: 'test::Pair::<core::felt252, core::integer::u8>',
+  members: [
+    { name: 'a', type: 'core::felt252' },
+    { name: 'b', type: 'core::integer::u8' },
+  ],
+};
+
 /** A Span is a struct in a real abi, which is exactly what must not shadow the array selector. */
 const SPAN_U8 = {
   type: 'struct',
@@ -122,6 +132,25 @@ const RESULT_U8 = {
   name: 'core::result::Result::<core::integer::u8, core::felt252>',
   variants: [
     { name: 'Ok', type: 'core::integer::u8' },
+    { name: 'Err', type: 'core::felt252' },
+  ],
+};
+
+/** The Span a compiler declares for a Span of tuples. */
+const SPAN_OF_TUPLES = {
+  type: 'struct',
+  name: 'core::array::Span::<(core::felt252, core::integer::u8)>',
+  members: [
+    { name: 'snapshot', type: '@core::array::Array::<(core::felt252, core::integer::u8)>' },
+  ],
+};
+
+/** A Result whose Ok holds a Span of tuples : the comma between its two types is not the only one. */
+const RESULT_SPAN = {
+  type: 'enum',
+  name: 'core::result::Result::<core::array::Span::<(core::felt252, core::integer::u8)>, core::felt252>',
+  variants: [
+    { name: 'Ok', type: 'core::array::Span::<(core::felt252, core::integer::u8)>' },
     { name: 'Err', type: 'core::felt252' },
   ],
 };
@@ -217,6 +246,20 @@ describe('the composites, through an abi', () => {
       expect(compile(type, [[1, 2], 3])).toEqual(['1', '2', '3']);
       expect(parse(type, ['1', '2', '3'])).toEqual({ 0: { 0: 1n, 1: 2n }, 1: 3n });
     });
+
+    test('should keep a generic struct with two parameters whole', () => {
+      const type = '(test::Pair::<core::felt252, core::integer::u8>, core::bool)';
+      expect(compile(type, [{ a: 5, b: 6 }, false], [PAIR])).toEqual(['5', '6', '0']);
+      expect(parse(type, ['5', '6', '0'], [PAIR])).toEqual({ 0: { a: 5n, b: 6n }, 1: false });
+    });
+
+    test('should keep a u96 whole', () => {
+      // a compiled abi writes a u96 as the BoundedInt of its bounds
+      const type =
+        '(core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>, core::bool)';
+      expect(compile(type, [7, true])).toEqual(['7', '1']);
+      expect(parse(type, ['7', '1'])).toEqual({ 0: 7n, 1: true });
+    });
   });
 
   describe('structs', () => {
@@ -291,6 +334,21 @@ describe('the composites, through an abi', () => {
       expect(compile(RESULT_TYPE, value, [RESULT_U8])).toEqual(['1', '1000']);
       expect(parse(RESULT_TYPE, ['1', '1000'], [RESULT_U8])).toEqual(
         new CairoResult(CairoResultVariant.Err, 1000n)
+      );
+    });
+
+    test('should keep an Ok that holds a Span of tuples whole', () => {
+      const extra = [SPAN_OF_TUPLES, RESULT_SPAN];
+      const value = new CairoResult(CairoResultVariant.Ok, [
+        { 0: 1, 1: 2 },
+        { 0: 3, 1: 4 },
+      ]);
+      expect(compile(RESULT_SPAN.name, value, extra)).toEqual(['0', '2', '1', '2', '3', '4']);
+      expect(parse(RESULT_SPAN.name, ['0', '2', '1', '2', '3', '4'], extra)).toEqual(
+        new CairoResult(CairoResultVariant.Ok, [
+          { 0: 1n, 1: 2n },
+          { 0: 3n, 1: 4n },
+        ])
       );
     });
   });

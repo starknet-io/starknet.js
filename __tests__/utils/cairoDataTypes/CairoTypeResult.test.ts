@@ -299,6 +299,14 @@ describe('CairoTypeResult class Unit Tests', () => {
         'core::integer::u16',
       ]);
     });
+
+    test('getVariantTypes should keep a Span of tuples whole', () => {
+      expect(
+        CairoTypeResult.getVariantTypes(
+          'core::result::Result::<core::array::Span::<(core::felt252, core::integer::u8)>, core::felt252>'
+        )
+      ).toEqual(['core::array::Span::<(core::felt252, core::integer::u8)>', 'core::felt252']);
+    });
   });
 
   describe('the dynamic selector', () => {
