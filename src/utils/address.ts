@@ -84,8 +84,11 @@ export function validateAndParseAddress(address: BigNumberish): string {
  */
 // from https://github.com/ethers-io/ethers.js/blob/fc1e006575d59792fa97b4efb9ea2f8cca1944cf/packages/address/src.ts/index.ts#L12
 export function getChecksumAddress(address: BigNumberish): string {
-  const chars = removeHexPrefix(validateAndParseAddress(address)).toLowerCase().split('');
-  const hex = removeHexPrefix(keccakBn(address));
+  const parsedAddress = validateAndParseAddress(address);
+  const chars = removeHexPrefix(parsedAddress).toLowerCase().split('');
+  // hash the parsed address: an unprefixed string such as '1f' is read as hex by
+  // validateAndParseAddress(), but BigInt('1f') cannot read it
+  const hex = removeHexPrefix(keccakBn(parsedAddress));
   const hashed = hexToBytes(hex.padStart(64, '0'));
 
   for (let i = 0; i < chars.length; i += 2) {

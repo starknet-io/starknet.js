@@ -85,6 +85,12 @@ describe('address checksums', () => {
     );
     expect(isValid).toEqual(true);
   });
+  test('should give the same checksum address for an unprefixed hex string', () => {
+    const address = '0x2fd23d9182193775423497fc0c472e156c57c69e4089a1967fb288a2d84e914';
+    const checksumAddress = '0x02Fd23d9182193775423497fc0c472E156C57C69E4089A1967fb288A2d84e914';
+    expect(getChecksumAddress(address.slice(2))).toEqual(checksumAddress);
+    expect(getChecksumAddress(BigInt(address))).toEqual(checksumAddress);
+  });
   test('calculated checksum address should validate', () => {
     const checksumAddress = getChecksumAddress(
       '0x26cb0b500d175111341fabb53bf7fa4f5a0b8c5cbb31896cec1e8383a5edda8'
