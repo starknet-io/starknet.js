@@ -1,3 +1,9 @@
+## [11.10.3](https://github.com/starknet-io/starknet.js/compare/v11.10.2...v11.10.3) (2026-12-01)
+
+### Bug Fixes
+
+- **num:** keep 4 bytes in stringToSha256ToArrayBuff4 when the top byte is zero ([#1770](https://github.com/starknet-io/starknet.js/issues/1770)) ([f1327cd](https://github.com/starknet-io/starknet.js/commit/f1327cdc470c5f585dad1ad075089fca9cf78a40))
+
 ## [11.10.2](https://github.com/starknet-io/starknet.js/compare/v11.10.1...v11.10.2) (2026-11-30)
 
 ### Bug Fixes
