@@ -98,4 +98,25 @@ describe('address checksums', () => {
     const isValid = validateChecksumAddress(checksumAddress);
     expect(isValid).toEqual(true);
   });
+  test('should not verify a checksum address without its leading zero', () => {
+    const isValid = validateChecksumAddress(
+      '0x2Fd23d9182193775423497fc0c472E156C57C69E4089A1967fb288A2d84e914'
+    );
+    expect(isValid).toEqual(false);
+  });
+  test('should not verify an address in lowercase', () => {
+    const isValid = validateChecksumAddress(
+      '0x02fd23d9182193775423497fc0c472e156c57c69e4089a1967fb288a2d84e914'
+    );
+    expect(isValid).toEqual(false);
+  });
+  test('should not verify a checksum address without its 0x prefix', () => {
+    const isValid = validateChecksumAddress(
+      '02Fd23d9182193775423497fc0c472E156C57C69E4089A1967fb288A2d84e914'
+    );
+    expect(isValid).toEqual(false);
+  });
+  test('should throw for a malformed address', () => {
+    expect(() => validateChecksumAddress('test')).toThrow('Invalid Address Format');
+  });
 });
