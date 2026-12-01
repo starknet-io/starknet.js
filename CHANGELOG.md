@@ -1,3 +1,9 @@
+## [11.10.4](https://github.com/starknet-io/starknet.js/compare/v11.10.3...v11.10.4) (2026-12-01)
+
+### Bug Fixes
+
+- **address:** hash the parsed address in getChecksumAddress() ([#1773](https://github.com/starknet-io/starknet.js/issues/1773)) ([90bf72c](https://github.com/starknet-io/starknet.js/commit/90bf72c391b5bdeb4b004493103b6a24b231daf7))
+
 ## [11.10.3](https://github.com/starknet-io/starknet.js/compare/v11.10.2...v11.10.3) (2026-12-01)
 
 ### Bug Fixes
