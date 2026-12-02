@@ -14,7 +14,7 @@ import {
 import { isSierra } from './contract';
 import { formatSpaces } from './hash';
 import { parse, stringify } from './json';
-import { isHex, toHex } from './num';
+import { isEmptyHex, isHex, toHex } from './num';
 import { toApiVersion } from './resolve';
 import { isDecimalString } from './shortString';
 import { compressProgram } from './stark';
@@ -201,10 +201,15 @@ export class Block {
   tag: BlockIdentifier = null;
 
   private setIdentifier(__identifier: BlockIdentifier): void {
+    // a new identifier replaces the previous one, it is not added to it
+    this.hash = null;
+    this.number = null;
+    this.tag = null;
+
     if (isString(__identifier)) {
-      if (isDecimalString(__identifier)) {
+      if (__identifier !== '' && isDecimalString(__identifier)) {
         this.number = parseInt(__identifier, 10);
-      } else if (isHex(__identifier)) {
+      } else if (isHex(__identifier) && !isEmptyHex(__identifier)) {
         this.hash = __identifier;
       } else if (validBlockTags.includes(__identifier as BlockTag)) {
         this.tag = __identifier;
@@ -221,6 +226,11 @@ export class Block {
 
     if (isNumber(this.number) && this.number < 0) {
       throw TypeError(`Block number (${this.number}) can't be negative`);
+    }
+    if (isNumber(this.number) && !Number.isSafeInteger(this.number)) {
+      throw TypeError(
+        `Block number (${__identifier}) must be a whole number no larger than Number.MAX_SAFE_INTEGER`
+      );
     }
   }
 
