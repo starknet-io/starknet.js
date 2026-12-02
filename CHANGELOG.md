@@ -1,3 +1,9 @@
+## [11.10.5](https://github.com/starknet-io/starknet.js/compare/v11.10.4...v11.10.5) (2026-12-02)
+
+### Bug Fixes
+
+- **provider:** refuse a Block identifier that names no block ([#1775](https://github.com/starknet-io/starknet.js/issues/1775)) ([bd3556c](https://github.com/starknet-io/starknet.js/commit/bd3556ca9f972417ebc831ef0ccf30b62d6f157f))
+
 ## [11.10.4](https://github.com/starknet-io/starknet.js/compare/v11.10.3...v11.10.4) (2026-12-01)
 
 ### Bug Fixes
