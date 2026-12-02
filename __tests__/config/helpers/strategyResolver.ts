@@ -123,6 +123,8 @@ class StrategyResolver {
 
   private async useProvidedSetup(): Promise<void> {
     setIfNullish('IS_DEVNET', false);
+    // Without it, devnetFeeTokenAddress falls back to ETH, which a testnet account may not hold.
+    this.defineTestTransactionVersion();
     if (!process.env.RPC_SPEC_VERSION) {
       await this.getNodeSpecVersion();
     }
