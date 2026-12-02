@@ -263,11 +263,15 @@ export function getDecimalString(str: string) {
 }
 
 /**
- * Convert string to hexadecimal string
+ * Convert a hex-string, or a string of decimal digits, to a hex-string
  *
- * @param {string} str string to convert
- * @returns converted hex-string
- * @throws str needs to be a number string in hex or whole number format
+ * The result has the form that a node expects for a felt: it starts with `0x`,
+ * its letters are lowercase, and it has no leading zero.
+ * For example, `'0X1F'` and `'0x001f'` both give `'0x1f'`.
+ * @param {string} str the string to convert, like `'123'` or `'0X7B'`
+ * @returns {string} the hex-string
+ * @throws {Error} when `str` is `'0x'`, which has no digit
+ * @throws {Error} when `str` is not a hex-string and not a string of decimal digits
  * @example
  * ```typescript
  * const result = getHexString("123");
@@ -278,6 +282,9 @@ export function getDecimalString(str: string) {
  *
  * const result3 = getHexString("Hello");
  * // throws Error: Hello needs to be a hex-string or whole-number-string
+ *
+ * const result4 = getHexString("0x");
+ * // throws Error: Invalid input: '0x' holds no hexadecimal digit
  * ```
  */
 export function getHexString(str: string) {
