@@ -159,11 +159,19 @@ describe('getHexString', () => {
   test('should throw when arg is non-valid', () => {
     expect(() => getHexString('test')).toThrow();
   });
+
+  test('should return a hex-string a node accepts as a felt', () => {
+    // a node refuses '0X1234' ("invalid hex digit: 88") and the hex '0x' holds no number
+    expect(getHexString('0X1234')).toBe('0x1234');
+    expect(getHexString('0x0001')).toBe('0x1');
+    expect(() => getHexString('0x')).toThrow("Invalid input: '0x' holds no hexadecimal digit");
+  });
 });
 
 describe('getHexStringArray', () => {
   test('should properly convert array elements to hex-strings', () => {
     expect(getHexStringArray(['100', '200', '0xaa'])).toStrictEqual(['0x64', '0xc8', '0xaa']);
+    expect(getHexStringArray(['0XAA', '0x00aa'])).toStrictEqual(['0xaa', '0xaa']);
   });
 });
 

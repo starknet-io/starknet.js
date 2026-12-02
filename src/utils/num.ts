@@ -273,13 +273,17 @@ export function getDecimalString(str: string) {
  * const result = getHexString("123");
  * // result = "0x7b"
  *
- * const result2 = getHexString("Hello");
+ * const result2 = getHexString("0X001F");
+ * // result2 = "0x1f"
+ *
+ * const result3 = getHexString("Hello");
  * // throws Error: Hello needs to be a hex-string or whole-number-string
  * ```
  */
 export function getHexString(str: string) {
   if (isHex(str)) {
-    return str;
+    // normalized as a node expects a felt: '0X1F' and '0x001f' give '0x1f', '0x' is refused
+    return toHex(str);
   }
   if (isStringWholeNumber(str)) {
     return toHexString(str);
