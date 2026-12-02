@@ -288,6 +288,11 @@ export class RpcChannel {
     blockIdentifier: BlockIdentifier = this.blockIdentifier
   ) {
     const block_id = new Block(blockIdentifier).identifier;
+    // The RPC specification does not accept the block tag 'pre_confirmed' for this method.
+    assert(
+      block_id !== 'pre_confirmed',
+      "starknet_getStorageProof does not accept the block tag 'pre_confirmed'"
+    );
     const class_hashes = bigNumberishArrayToHexadecimalStringArray(classHashes);
     const contract_addresses = bigNumberishArrayToHexadecimalStringArray(contractAddresses);
 
@@ -366,6 +371,11 @@ export class RpcChannel {
 
   public getBlockTransactionsTraces(blockIdentifier: BlockIdentifier = this.blockIdentifier) {
     const block_id = new Block(blockIdentifier).identifier;
+    // The RPC specification does not accept the block tag 'pre_confirmed' for this method.
+    assert(
+      block_id !== 'pre_confirmed',
+      "starknet_traceBlockTransactions does not accept the block tag 'pre_confirmed'"
+    );
     return this.fetchEndpoint('starknet_traceBlockTransactions', { block_id });
   }
 
