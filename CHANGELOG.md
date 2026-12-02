@@ -1,3 +1,9 @@
+## [11.10.6](https://github.com/starknet-io/starknet.js/compare/v11.10.5...v11.10.6) (2026-12-02)
+
+### Bug Fixes
+
+- **provider:** make Block read-only and throw an Error for an identifier that names no block ([cbf39cb](https://github.com/starknet-io/starknet.js/commit/cbf39cb714775f05b96c833836567689fc8ee43a))
+
 ## [11.10.5](https://github.com/starknet-io/starknet.js/compare/v11.10.4...v11.10.5) (2026-12-02)
 
 ### Bug Fixes
