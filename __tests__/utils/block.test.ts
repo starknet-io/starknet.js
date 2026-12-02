@@ -131,3 +131,27 @@ describe('new Block()', () => {
     expect(block1.tag).toBe('latest');
   });
 });
+
+describe('Block identifiers that are not a block', () => {
+  test.each([[''], ['0x'], [1.5], [NaN], [Infinity], ['9007199254740993']])(
+    'refuses %p',
+    (identifier) => {
+      expect(() => new Block(identifier as any)).toThrow(TypeError);
+    }
+  );
+
+  test('a new identifier replaces the previous one', () => {
+    const block = new Block(5);
+    block.identifier = '0xabc';
+    expect(block.identifier).toEqual({ block_hash: '0xabc' });
+    expect(block.number).toBe(null);
+
+    block.identifier = 'latest';
+    expect(block.identifier).toBe('latest');
+    expect(block.hash).toBe(null);
+
+    block.identifier = 7;
+    expect(block.identifier).toEqual({ block_number: 7 });
+    expect(block.tag).toBe(null);
+  });
+});
