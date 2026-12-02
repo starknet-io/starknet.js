@@ -45,6 +45,8 @@ instead of quietly encoding a different one.
 | `preparePaymasterTransaction` signature changed   | **Low**    | Only if you call `preparePaymasterTransaction` directly |
 | Typed methods refuse options after the arguments  | **Low**    | Only if you pass them; use `withOptions()`              |
 | The `ArgsOrCalldataWithOptions` type removed      | **Low**    | Only if you imported it; use `ArgsOrCalldata`           |
+| `provider.Block` cannot be changed                | **Low**    | Only if you use `provider.Block` directly               |
+| Two methods refuse the `pre_confirmed` tag        | **Low**    | Only if you read traces or proofs of that block         |
 
 [Part 2](#part-2--deprecations) covers the deprecations: `stark.randomAddress()`, `Provider`,
 `WalletAccount` with the `wallet` namespace, the Ledger signers imported from `starknet`, and the
@@ -594,6 +596,46 @@ still compile, and still do not work at run time. Use `withOptions()` there too.
 
 The `ArgsOrCalldataWithOptions` type is removed, because it described the same old form. Use
 `ArgsOrCalldata`: it accepts the same arguments.
+
+### 16. `provider.Block` cannot be changed
+
+`provider.Block` reads a block number, a block hash or a block tag. It gives the block in the form
+that an RPC request expects. The provider methods use it for you, so most code never creates one.
+
+A `Block` cannot be changed after its creation. The `identifier` setter is removed, and `hash`,
+`number` and `tag` are read-only. For another block, create a new `Block`:
+
+```typescript
+// v10
+const block = new provider.Block(5);
+block.identifier = '0x3456789abc';
+// v11
+const block = new provider.Block('0x3456789abc');
+```
+
+`queryIdentifier`, `valueOf()` and `toString()` are removed. `queryIdentifier` gave the block in the
+form of the feeder gateway, and the library stopped using this gateway in v6. Use `identifier`.
+
+`identifier` now has the type `RPC.BLOCK_ID` instead of `any`. Before you read `block_number` or
+`block_hash`, TypeScript asks you to check which form you have.
+
+A block hash is a felt. A `Block` sends it with a lowercase `0x` and without leading zeros, as the
+RPC specification asks. In v10, a hash was sent as written, and Pathfinder refuses the `0X` prefix.
+
+A `Block` now refuses a value that names no block: an empty string, `'0x'`, a hash that is not a
+felt, a number that is not an integer, a negative number, a number larger than
+`Number.MAX_SAFE_INTEGER`, or a value that is not a string, a number or a bigint. In v10, most of
+these values were sent to the node, and an object meant `'latest'`. Each refusal throws an `Error`.
+In v10, a negative number and an unknown text threw a `TypeError`: code that tests
+`error instanceof TypeError` must change.
+
+### 17. Two methods refuse the `pre_confirmed` tag
+
+The RPC specification does not accept the `'pre_confirmed'` tag for `starknet_getStorageProof` and
+`starknet_traceBlockTransactions`. So `getStorageProof()` and `getBlockTransactionsTraces()` now
+refuse this tag with an `Error`, before they send the request. This also happens when you call them
+without a block, if your provider uses `'pre_confirmed'` as its default block. In v10, the tag was
+sent to the node: today, Pathfinder returns the traces, and Juno refuses the request.
 
 ## Part 2 — Deprecations
 

@@ -18,6 +18,13 @@ const FALCON_ACCOUNT_CLASS_HASH =
 // DECLARE 0.057 STRK, 0.121 STRK in all. 1 STRK keeps a wide margin; raise it by hand if needed.
 const FUNDING = 10n ** 18n; // 1 STRK
 
+// The OpenZeppelin tests also run on a testnet, where fees are much higher. The node refuses a
+// transaction when the account holds less than its max fee: limit x max price of each resource,
+// both 50 % above the estimate. Simulated on Sepolia on 2026-12-02 (l2 gas price 33.4 Gfri):
+// before its set_public_key, the direct account needs about 12.2 STRK, the hint one 9.2 STRK.
+// Raise it by hand if needed.
+const OZ_FUNDING = 13n * 10n ** 18n; // 13 STRK
+
 // The account verifies a Falcon signature on-chain: this validation costs much more than an ECDSA
 // one, so every fee estimate must run it.
 const withValidation = { skipValidate: false };
@@ -146,7 +153,7 @@ describe('Falcon-512 account of OpenZeppelin (hint), signed by Falcon512Signer',
     const funding = await account.execute({
       contractAddress: devnetFeeTokenAddress,
       entrypoint: 'transfer',
-      calldata: { recipient: address, amount: cairo.uint256(FUNDING) },
+      calldata: { recipient: address, amount: cairo.uint256(OZ_FUNDING) },
     });
     await provider.waitForTransaction(funding.transaction_hash);
 
@@ -266,7 +273,7 @@ describe('Falcon-512 account of OpenZeppelin (direct), signed by Falcon512Signer
     const funding = await account.execute({
       contractAddress: devnetFeeTokenAddress,
       entrypoint: 'transfer',
-      calldata: { recipient: address, amount: cairo.uint256(FUNDING) },
+      calldata: { recipient: address, amount: cairo.uint256(OZ_FUNDING) },
     });
     await provider.waitForTransaction(funding.transaction_hash);
 

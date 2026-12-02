@@ -407,3 +407,21 @@ describe('UNIT TEST: RPC 0.9.0 Channel - SNIP-36 guard', () => {
     expect(result).not.toHaveProperty('proof');
   });
 });
+
+// No node needed: the block tag is refused before any request, so this suite runs on every RPC
+// version of the CI matrix.
+describe("UNIT TEST: RPC 0.9.0 Channel - block tag 'pre_confirmed'", () => {
+  const channel09 = new RPC09.RpcChannel({ nodeUrl: 'http://dummy-node.invalid/rpc' });
+
+  test('getStorageProof refuses it, as the RPC specification asks', () => {
+    expect(() => channel09.getStorageProof([], [], [], 'pre_confirmed')).toThrow(
+      "starknet_getStorageProof does not accept the block tag 'pre_confirmed'"
+    );
+  });
+
+  test('getBlockTransactionsTraces refuses it, as the RPC specification asks', () => {
+    expect(() => channel09.getBlockTransactionsTraces('pre_confirmed')).toThrow(
+      "starknet_traceBlockTransactions does not accept the block tag 'pre_confirmed'"
+    );
+  });
+});

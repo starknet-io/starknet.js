@@ -388,6 +388,20 @@ describe('UNIT TEST: RPC 0.10.1 Channel - New API features', () => {
     });
   });
 
+  describe("block tag 'pre_confirmed'", () => {
+    test('getStorageProof refuses it, as the RPC specification asks', () => {
+      expect(() => channel.getStorageProof([], [], [], 'pre_confirmed')).toThrow(
+        "starknet_getStorageProof does not accept the block tag 'pre_confirmed'"
+      );
+    });
+
+    test('getBlockTransactionsTraces refuses it, as the RPC specification asks', () => {
+      expect(() => channel.getBlockTransactionsTraces('pre_confirmed')).toThrow(
+        "starknet_traceBlockTransactions does not accept the block tag 'pre_confirmed'"
+      );
+    });
+  });
+
   describe('buildTransaction with proofFacts', () => {
     test('INVOKE transaction includes proof_facts when provided', async () => {
       const invocation = {

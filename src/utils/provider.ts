@@ -9,16 +9,18 @@ import {
   CompiledSierra,
   ContractClass,
   LegacyContractClass,
+  RPC,
   SierraContractClass,
 } from '../types';
+import assert from './assert';
+import { CairoFelt252 } from './cairoDataTypes/felt';
 import { isSierra } from './contract';
 import { formatSpaces } from './hash';
 import { parse, stringify } from './json';
-import { isEmptyHex, isHex, toHex } from './num';
+import { assertInRange, isHex, isStringWholeNumber } from './num';
 import { toApiVersion } from './resolve';
-import { isDecimalString } from './shortString';
 import { compressProgram } from './stark';
-import { isBigInt, isNumber, isString } from './typed';
+import { isBigInt, isInteger, isNumber, isString } from './typed';
 
 /**
  * Helper - Async Sleep for 'delay' time
@@ -169,113 +171,97 @@ export function getSupportedRpcVersions(): SupportedRpcVersion[] {
 export const validBlockTags = Object.values(BlockTag);
 
 /**
- * This class is formatting the identifier of a block.
+ * A Block reads the identifier of a block, and gives it in the form that an RPC request expects.
  *
- * hex string and BigInt are detected as block hashes. identifier return { block_hash: hash }
+ * - A number, or a string of digits, is a block number. `identifier` returns `{ block_number: 631581 }`.
+ * - A hex string or a bigint is a block hash. A block hash is a felt. `identifier` returns
+ *   `{ block_hash: '0x…' }`, with a lowercase `0x` and without leading zeros, as the RPC
+ *   specification asks.
+ * - A block tag (`'latest'`, `'pre_confirmed'` or `'l1_accepted'`) stays a tag. `identifier` returns it.
+ * - `null` and `undefined` mean `'latest'`.
  *
- * decimal string and number are detected as block numbers. identifier return { block_number: number }
- *
- * text string are detected as block tag. identifier return tag
- *
- * null is detected as 'latest' block tag. identifier return 'latest'
+ * A Block cannot be changed after its creation. For another block, create a new Block.
  * @example
  * ```typescript
- * const result = new provider.Block(null).identifier;
- * // result = "latest"
+ * const result = new provider.Block('631581').identifier;
+ * // result = { block_number: 631581 }
  * ```
  */
 export class Block {
-  /**
-   * @param {BlockIdentifier} hash if not null, contains the block hash
-   */
-  hash: BlockIdentifier = null;
+  /** It holds the block hash when the block is given by its hash. Otherwise, it is null. */
+  readonly hash: string | null = null;
+
+  /** It holds the block number when the block is given by its number. Otherwise, it is null. */
+  readonly number: number | null = null;
+
+  /** It holds the block tag when the block is given by a tag. Otherwise, it is null. */
+  readonly tag: BlockTag | null = null;
 
   /**
-   * @param {BlockIdentifier} number if not null, contains the block number
+   * Create a Block.
+   * @param {BlockIdentifier} _identifier the block number, the block hash or the block tag.
+   * `null` and `undefined` mean `'latest'`.
+   * @throws {Error} The identifier names no block. It is an empty string, a text that is not a
+   * block tag, a hash that is not a felt (`'0x'`, a negative bigint, or a value larger than the
+   * largest felt), a number that is not an integer, a negative number, a number larger than
+   * `Number.MAX_SAFE_INTEGER`, or a value that is not a string, a number or a bigint.
+   * @example
+   * ```typescript
+   * const result = new provider.Block('0X0abc').identifier;
+   * // result = { block_hash: '0xabc' }
+   *
+   * new provider.Block(1.5);
+   * // throws Error: Block number (1.5) must be an integer
+   * ```
    */
-  number: BlockIdentifier = null;
-
-  /**
-   * @param {BlockIdentifier} tag if not null, contains "pre_confirmed" or "latest"
-   */
-  tag: BlockIdentifier = null;
-
-  private setIdentifier(__identifier: BlockIdentifier): void {
-    // a new identifier replaces the previous one, it is not added to it
-    this.hash = null;
-    this.number = null;
-    this.tag = null;
-
-    if (isString(__identifier)) {
-      if (__identifier !== '' && isDecimalString(__identifier)) {
-        this.number = parseInt(__identifier, 10);
-      } else if (isHex(__identifier) && !isEmptyHex(__identifier)) {
-        this.hash = __identifier;
-      } else if (validBlockTags.includes(__identifier as BlockTag)) {
-        this.tag = __identifier;
+  constructor(_identifier: BlockIdentifier) {
+    if (isString(_identifier)) {
+      if (isStringWholeNumber(_identifier)) {
+        this.number = parseInt(_identifier, 10);
+      } else if (isHex(_identifier)) {
+        // A block hash is a felt. CairoFelt252 refuses '0x' and a value out of the felt range.
+        // It also writes the hash with a lowercase 0x and without leading zeros.
+        this.hash = new CairoFelt252(_identifier).toHexString();
       } else {
-        throw TypeError(`Block identifier unmanaged: ${__identifier}`);
+        assert(
+          validBlockTags.includes(_identifier as BlockTag),
+          `Block identifier unmanaged: '${_identifier}'`
+        );
+        this.tag = _identifier as BlockTag;
       }
-    } else if (isBigInt(__identifier)) {
-      this.hash = toHex(__identifier);
-    } else if (isNumber(__identifier)) {
-      this.number = __identifier;
+    } else if (isBigInt(_identifier)) {
+      this.hash = new CairoFelt252(_identifier).toHexString();
+    } else if (isNumber(_identifier)) {
+      this.number = _identifier;
     } else {
+      // null and undefined mean 'latest'. Another value, like an object or a boolean, names no block.
+      assert(
+        _identifier === null || _identifier === undefined,
+        `Block identifier unmanaged: ${_identifier}`
+      );
       this.tag = BlockTag.LATEST;
     }
 
-    if (isNumber(this.number) && this.number < 0) {
-      throw TypeError(`Block number (${this.number}) can't be negative`);
-    }
-    if (isNumber(this.number) && !Number.isSafeInteger(this.number)) {
-      throw TypeError(
-        `Block number (${__identifier}) must be a whole number no larger than Number.MAX_SAFE_INTEGER`
-      );
-    }
-  }
-
-  /**
-   * Create a Block instance
-   * @param {BlockIdentifier} _identifier  hex string and BigInt are detected as block hashes.
-   * decimal string and number are detected as block numbers.
-   * text string are detected as block tag.
-   * null is considered as a 'latest' block tag.
-   */
-  constructor(_identifier: BlockIdentifier) {
-    this.setIdentifier(_identifier);
-  }
-
-  // TODO: fix any
-  /**
-   * @returns {any} the identifier as a string
-   * @example
-   * ```typescript
-   * const result = new provider.Block(123456n).queryIdentifier;
-   * // result = "blockHash=0x1e240"
-   * ```
-   */
-  get queryIdentifier(): any {
+    // A block number comes from a number or from a string of digits: check it in both cases.
     if (this.number !== null) {
-      return `blockNumber=${this.number}`;
+      assert(isInteger(this.number), `Block number (${_identifier}) must be an integer`);
+      assertInRange(this.number, 0, Number.MAX_SAFE_INTEGER, 'block number');
     }
 
-    if (this.hash !== null) {
-      return `blockHash=${this.hash}`;
-    }
-
-    return `blockNumber=${this.tag}`;
+    // A Block cannot be changed after its creation.
+    Object.freeze(this);
   }
 
-  // TODO: fix any
   /**
-   * @returns {any} the identifier as an object
+   * @returns {RPC.BLOCK_ID} the block in the form of the `block_id` of an RPC request:
+   * `{ block_number: number }`, `{ block_hash: string }` or a block tag.
    * @example
    * ```typescript
    * const result = new provider.Block(56789).identifier;
    * // result = { block_number: 56789 }
    * ```
    */
-  get identifier(): any {
+  get identifier(): RPC.BLOCK_ID {
     if (this.number !== null) {
       return { block_number: this.number };
     }
@@ -284,24 +270,7 @@ export class Block {
       return { block_hash: this.hash };
     }
 
-    return this.tag;
+    // The constructor fills one field. When number and hash are null, tag holds the block tag.
+    return this.tag as BlockTag;
   }
-
-  /**
-   * change the identifier of an existing Block instance
-   * @example
-   * ```typescript
-   * const myBlock = new provider.Block("latest");
-   * myBlock.identifier ="0x3456789abc";
-   * const result = myBlock.identifier;
-   * // result = { block_hash: '0x3456789abc' }
-   * ```
-   */
-  set identifier(_identifier: BlockIdentifier) {
-    this.setIdentifier(_identifier);
-  }
-
-  valueOf = () => this.number;
-
-  toString = () => this.hash;
 }
