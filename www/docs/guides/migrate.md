@@ -48,9 +48,10 @@ instead of quietly encoding a different one.
 | `provider.Block` cannot be changed                | **Low**    | Only if you use `provider.Block` directly               |
 | Two methods refuse the `pre_confirmed` tag        | **Low**    | Only if you read traces or proofs of that block         |
 
-[Part 2](#part-2--deprecations) covers the deprecations: `stark.randomAddress()`, `Provider`,
-`WalletAccount` with the `wallet` namespace, the Ledger signers imported from `starknet`, and the
-three fee estimates of `RpcProvider` for a single transaction. None of them breaks existing code.
+[Part 2](#part-2--deprecations) covers the deprecations: `stark.randomAddress()`,
+`num.tryToBigInt()`, `Provider`, `WalletAccount` with the `wallet` namespace, the Ledger signers
+imported from `starknet`, and the three fee estimates of `RpcProvider` for a single transaction.
+None of them breaks existing code.
 
 ### What did not change
 
@@ -666,6 +667,17 @@ const salt = stark.randomFelt(); // ✅ was stark.randomAddress()
 ```
 
 See [Create an account](./account/create_account.md), which uses the new form throughout.
+
+### `num.tryToBigInt()`
+
+The name is misleading: the function does not catch errors. Like `num.toBigInt()`, it throws on an
+invalid value such as `'0x'`. It only adds one case: `undefined` returns `undefined`. Nothing in
+starknet.js uses it anymore, and it will be removed in v12. Write that test in your own code:
+
+```typescript
+// ✅ was num.tryToBigInt(input)
+const value = input === undefined ? undefined : num.toBigInt(input);
+```
 
 ### `Provider`
 

@@ -54,6 +54,9 @@ export function toBigInt(value: BigNumberish): bigint {
 /**
  * try to convert BigNumberish to bigint
  * in case of undefined return undefined
+ * @deprecated Misleading name: it throws on an invalid value, such as `'0x'`.
+ * Use `value === undefined ? undefined : num.toBigInt(value)` instead.
+ * It will be removed in v12.
  * @example
  * ```typescript
  * tryToBigInt(0); // 0n
