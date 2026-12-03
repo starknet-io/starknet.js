@@ -1,3 +1,9 @@
+## [11.10.7](https://github.com/starknet-io/starknet.js/compare/v11.10.6...v11.10.7) (2026-12-03)
+
+### Bug Fixes
+
+- **num:** normalize a hex input in getHexString ([#1776](https://github.com/starknet-io/starknet.js/issues/1776)) ([d643b7a](https://github.com/starknet-io/starknet.js/commit/d643b7a89594e58b81f23f7ce48a283c8512bead))
+
 ## [11.10.6](https://github.com/starknet-io/starknet.js/compare/v11.10.5...v11.10.6) (2026-12-02)
 
 ### Bug Fixes
