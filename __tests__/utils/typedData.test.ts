@@ -230,6 +230,23 @@ describe('typedData', () => {
     );
   });
 
+  test('should throw for an empty merkle tree', () => {
+    expect(() =>
+      encodeValue(
+        {
+          Parent: [{ name: 'root', type: 'merkletree', contains: 'Policy' }],
+          Policy: [
+            { name: 'contractAddress', type: 'felt' },
+            { name: 'selector', type: 'selector' },
+          ],
+        },
+        'merkletree',
+        [],
+        { key: 'root', parent: 'Parent' }
+      )
+    ).toThrow('Cannot build a Merkle tree without leaves');
+  });
+
   test('should get right hash for StarkNetDomain', () => {
     const hash = getStructHash(
       typedDataExample.types,
