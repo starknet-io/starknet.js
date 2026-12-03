@@ -1,3 +1,9 @@
+## [11.10.8](https://github.com/starknet-io/starknet.js/compare/v11.10.7...v11.10.8) (2026-12-03)
+
+### Bug Fixes
+
+- **num:** return 0n from tryToBigInt for a zero value ([#1778](https://github.com/starknet-io/starknet.js/issues/1778)) ([ec4fc00](https://github.com/starknet-io/starknet.js/commit/ec4fc00d0509e2242f2c2799ec29e15a89d818ae))
+
 ## [11.10.7](https://github.com/starknet-io/starknet.js/compare/v11.10.6...v11.10.7) (2026-12-03)
 
 ### Bug Fixes
