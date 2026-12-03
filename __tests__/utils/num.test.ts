@@ -15,6 +15,7 @@ import {
   toBigInt,
   toCairoBool,
   toHex,
+  tryToBigInt,
 } from '../../src/utils/num';
 
 describe('isHex', () => {
@@ -60,6 +61,20 @@ describe('toBigInt', () => {
   test('should throw for invalid arg', () => {
     expect(() => toBigInt('test')).toThrow();
     expect(() => toBigInt('0x')).toThrow("Invalid input: '0x' holds no hexadecimal digit");
+  });
+});
+
+describe('tryToBigInt', () => {
+  test('should convert a value, zero included', () => {
+    expect(tryToBigInt(0)).toBe(0n);
+    expect(tryToBigInt(0n)).toBe(0n);
+    expect(tryToBigInt('0')).toBe(0n);
+    expect(tryToBigInt('0x0')).toBe(0n);
+    expect(tryToBigInt(5)).toBe(5n);
+  });
+
+  test('should return undefined for undefined', () => {
+    expect(tryToBigInt(undefined)).toBeUndefined();
   });
 });
 
