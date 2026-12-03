@@ -54,9 +54,15 @@ export function toBigInt(value: BigNumberish): bigint {
 /**
  * try to convert BigNumberish to bigint
  * in case of undefined return undefined
+ * @example
+ * ```typescript
+ * tryToBigInt(0); // 0n
+ * tryToBigInt(undefined); // undefined
+ * ```
  */
 export function tryToBigInt(value: BigNumberish | undefined) {
-  return value ? BigInt(value) : undefined;
+  // 0 is a value, not a missing one
+  return value === undefined ? undefined : BigInt(value);
 }
 
 /**
