@@ -80,7 +80,7 @@ export function getSelectorFromName(funcName: string) {
  * const selector1: string = getSelector("myFunction");
  * // selector1 = "0xc14cfe23f3fa7ce7b1f8db7d7682305b1692293f71a61cc06637f0d8d8b6c8"
  *
- * const selector2: string = getSelector("0x123abc");
+ * const selector2: string = getSelector("0X00123ABC");
  * // selector2 = "0x123abc"
  *
  * const selector3: string = getSelector("123456");
@@ -92,7 +92,8 @@ export function getSelectorFromName(funcName: string) {
  */
 export function getSelector(value: string | BigNumberish) {
   if (isNumber(value) || isBigInt(value)) return toHex(value);
-  if (isHex(value)) return value;
+  // normalized as a node expects a felt: '0X1F' and '0x001f' give '0x1f', '0x' is refused
+  if (isHex(value)) return toHex(value);
   if (isStringWholeNumber(value)) return toHex(value);
   return getSelectorFromName(value);
 }
