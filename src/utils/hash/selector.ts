@@ -71,10 +71,14 @@ export function getSelectorFromName(funcName: string) {
 }
 
 /**
- * Calculate the hex-string selector from a given abi function name or of any representation of number.
+ * Calculate the hex-string selector from an abi function name, or from any representation of a number
  *
+ * The result has the form that a node expects for a felt: it starts with `0x`,
+ * its letters are lowercase, and it has no leading zero.
+ * For example, `'0X1F'` and `'0x001f'` both give `'0x1f'`.
  * @param value ascii-string | hex-string | dec-string | number | BigInt
  * @returns hex-string selector
+ * @throws {Error} when `value` is `'0x'`, which has no digit
  * @example
  * ```typescript
  * const selector1: string = getSelector("myFunction");
@@ -88,6 +92,9 @@ export function getSelectorFromName(funcName: string) {
  *
  * const selector4: string = getSelector(123456n);
  * // selector4 = "0x1e240"
+ *
+ * const selector5: string = getSelector("0x");
+ * // throws Error: Invalid input: '0x' holds no hexadecimal digit
  * ```
  */
 export function getSelector(value: string | BigNumberish) {

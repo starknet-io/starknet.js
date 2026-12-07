@@ -37,7 +37,7 @@ describe('getSelector', () => {
   });
 
   test('should normalize a hex-string selector', () => {
-    // a node refuses '0X2d75...' in estimateMessageFee with "hex string too long"
+    // Pathfinder refuses '0X2d75...' in estimateMessageFee with "hex string too long". Juno accepts it.
     expect(getSelector('0X123ABC')).toBe('0x123abc');
     expect(getSelector('0x00123abc')).toBe('0x123abc');
   });
