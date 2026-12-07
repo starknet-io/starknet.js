@@ -1,3 +1,9 @@
+## [11.10.9](https://github.com/starknet-io/starknet.js/compare/v11.10.8...v11.10.9) (2026-12-07)
+
+### Bug Fixes
+
+- **hash:** normalize a hex-string selector in getSelector ([#1781](https://github.com/starknet-io/starknet.js/issues/1781)) ([833a4ae](https://github.com/starknet-io/starknet.js/commit/833a4ae9314c7b54cf10d868c9573bf658a97c35))
+
 ## [11.10.8](https://github.com/starknet-io/starknet.js/compare/v11.10.7...v11.10.8) (2026-12-03)
 
 ### Bug Fixes
