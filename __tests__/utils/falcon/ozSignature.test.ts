@@ -1,7 +1,7 @@
 import { constants, num } from '../../../src';
 import { falcon512 } from '../../../src/falcon';
 import { nobleEngine, type FalconEngine } from '../../../src/falcon/engine/engine';
-import { falcon512 as nobleFalcon512 } from '../../../src/falcon/engine/noble/falcon';
+import { falcon512 as nobleFalcon512 } from '../../../src/thirdParty/noble-post-quantum/falcon';
 import { hashToPointShake } from '../../../src/falcon/oz/hashToPoint';
 // Not exported by starknet/falcon (no blind signing): reached through their module.
 import {

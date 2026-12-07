@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const NOBLE_DIR = path.join(__dirname, '..', '..', '..', 'src', 'falcon', 'engine', 'noble');
+const NOBLE_DIR = path.join(__dirname, '..', '..', '..', 'src', 'thirdParty', 'noble-post-quantum');
 
 test('vendored noble files match the SHA-256 recorded in PATCH.md', () => {
   const patchMd = readFileSync(path.join(NOBLE_DIR, 'PATCH.md'), 'utf8');
@@ -17,6 +17,7 @@ test('vendored noble files match the SHA-256 recorded in PATCH.md', () => {
     '_crystals.ts',
     'falcon.ts',
     'ml-kem.ts',
+    'slh-dsa.ts',
     'utils.ts',
   ]);
   entries.forEach(({ hash, file }) => {

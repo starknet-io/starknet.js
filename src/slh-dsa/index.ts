@@ -1,0 +1,25 @@
+/**
+ * Entry point of `starknet/slh-dsa`: a signer for the SLH-DSA accounts, a post-quantum signature
+ * based on hash functions only. Import it from `starknet/slh-dsa`, not from `starknet`:
+ *
+ * ```typescript
+ * import { SlhDsaSigner, slhDsa } from 'starknet/slh-dsa';
+ * const options = { accountType: 'blake2s' } as const;
+ * const { secretKey } = slhDsa.generateKeyPair(options);
+ * const mySigner = new SlhDsaSigner(secretKey, options);
+ * ```
+ *
+ * The `accountType` option is required everywhere: it fixes the hash function, and a key belongs to
+ * one type. `'blake2s'` is SLH-DSA-128s, built as the SHA2 instantiation of FIPS 205 (category 1),
+ * with BLAKE2s in place of SHA-256 and the full 32-byte ADRS. It does not conform to FIPS 205.
+ * BLAKE2s is a native instruction of Cairo, which keeps the on-chain check cheap.
+ *
+ * The SLH-DSA code is a copy of `@noble/post-quantum` 0.7.1 (MIT, Paul Miller), with one addition:
+ * the BLAKE2s variant. Status: the account contract is not audited; a signature takes about 10 s in
+ * JavaScript and blocks the thread. Details in the documentation of `SlhDsaSigner`.
+ * @module
+ */
+export { SlhDsaSigner } from './SlhDsaSigner';
+export * as slhDsa from './slhDsa';
+export type { SlhDsaKeyPair } from './keys';
+export type { SlhDsaAccountType, SlhDsaOptions } from './accountType';

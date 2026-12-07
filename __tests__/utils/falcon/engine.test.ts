@@ -1,7 +1,7 @@
 import { concatBytes, hexToBytes } from '@noble/hashes/utils.js';
 import nistMlKem768 from '../../../__mocks__/falcon/nistMlKem768.json';
 import { ml_kem768, nobleEngine } from '../../../src/falcon/engine/engine';
-import { falcon512 } from '../../../src/falcon/engine/noble/falcon';
+import { falcon512 } from '../../../src/thirdParty/noble-post-quantum/falcon';
 
 const N = 512;
 const Q = 12289;

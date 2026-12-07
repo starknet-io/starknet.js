@@ -8,11 +8,13 @@ import type { Config } from 'jest';
  * | ------------- | ------------------------------------ | -------------------- |
  * | `unit`        | tests that never build a provider    | always               |
  * | `node-http`   | tests that do, over HTTP             | an HTTP url resolves |
- * | `node-ws`     | the same files, over a WebSocket     | a WS url resolves    |
+ * | `node-ws`     | the same files, over a WebSocket,    | a WS url resolves    |
+ * |               | except `*.http.test.ts`              |                      |
  * | `ws-specific` | `*.ws.test.ts`, needing a live socket| a WS url resolves    |
  *
  * So a node-touching test runs once per available transport, and a pure unit test runs once
- * regardless. A category whose url is missing is simply not declared — an absent project rather
+ * regardless. A `*.http.test.ts` file runs over HTTP only: its subject does not depend on the
+ * transport, and a second run would cost much time for nothing (SLH-DSA signs in about 10 s). A category whose url is missing is simply not declared — an absent project rather
  * than a file full of skipped tests.
  */
 
@@ -144,7 +146,7 @@ export default async (): Promise<Config> => {
             {
               ...shared,
               displayName: 'node-ws',
-              testMatch: toMatch(nodeTouching),
+              testMatch: toMatch(nodeTouching.filter((file) => !file.endsWith('.http.test.ts'))),
               setupFiles: ['<rootDir>/__tests__/config/projects/ws.ts'],
             },
             {
