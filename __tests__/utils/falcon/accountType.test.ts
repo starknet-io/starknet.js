@@ -7,7 +7,8 @@ describe('parseFalconOptions', () => {
     expect(parseFalconOptions({ accountType: undefined })).toBe('s2morrow');
   });
 
-  test('the three account types are returned as given', () => {
+  test('the four account types are returned as given', () => {
+    expect(parseFalconOptions({ accountType: 'poseidon' })).toBe('poseidon');
     expect(parseFalconOptions({ accountType: 's2morrow' })).toBe('s2morrow');
     expect(parseFalconOptions({ accountType: 'oz-hint' })).toBe('oz-hint');
     expect(parseFalconOptions({ accountType: 'oz-direct' })).toBe('oz-direct');

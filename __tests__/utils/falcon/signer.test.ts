@@ -245,6 +245,33 @@ describe('Falcon512Signer for the OpenZeppelin accounts', () => {
     expect(falcon512.verify(sig, messageHash, publicKey)).toBe(true);
   });
 
+  test("'poseidon': the four signing methods give valid 61-felt signatures", async () => {
+    const options = { accountType: 'poseidon' } as const;
+    const poseidonSigner = new Falcon512Signer(secretKey, options);
+    const invokeSig = (await poseidonSigner.signTransaction(calls, invokeDetails)) as string[];
+    const deploySig = (await poseidonSigner.signDeployAccountTransaction(
+      deployDetails
+    )) as string[];
+    const declareSig = (await poseidonSigner.signDeclareTransaction(declareDetails)) as string[];
+    const messageSig = (await poseidonSigner.signMessage(giftTypedData, ADDRESS)) as string[];
+    expect(invokeSig).toHaveLength(61);
+    expect(deploySig).toHaveLength(61);
+    expect(declareSig).toHaveLength(61);
+    expect(messageSig).toHaveLength(61);
+    expect(falcon512.verify(invokeSig, invokeHash(invokeDetails), publicKey, options)).toBe(true);
+    expect(falcon512.verify(deploySig, deployHash, publicKey, options)).toBe(true);
+    expect(falcon512.verify(declareSig, declareHash, publicKey, options)).toBe(true);
+    expect(falcon512.verify(messageSig, messageHash, publicKey, options)).toBe(true);
+  });
+
+  test("'poseidon': signOwnershipAcceptance signs the acceptance hash of a key change", async () => {
+    const options = { accountType: 'poseidon' } as const;
+    const poseidonSigner = new Falcon512Signer(secretKey, options);
+    const sig = await poseidonSigner.signOwnershipAcceptance(rotationAddress, rotationCurrentKey);
+    expect(sig).toHaveLength(61);
+    expect(falcon512.verify(sig, rotationHash, publicKey, options)).toBe(true);
+  });
+
   test("'oz-hint': the four signing methods give valid 60-felt signatures", async () => {
     const ozSigner = new Falcon512Signer(secretKey, { accountType: 'oz-hint' });
     const invokeSig = (await ozSigner.signTransaction(calls, invokeDetails)) as string[];
