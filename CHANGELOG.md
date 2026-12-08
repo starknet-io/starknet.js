@@ -1,3 +1,9 @@
+# [11.11.0](https://github.com/starknet-io/starknet.js/compare/v11.10.9...v11.11.0) (2026-12-08)
+
+### Features
+
+- **slh-dsa:** add the starknet/slh-dsa entry point with SlhDsaSigner ([2db14cb](https://github.com/starknet-io/starknet.js/commit/2db14cb49db4b9576fc389ac72fc3304a5db62a0))
+
 ## [11.10.9](https://github.com/starknet-io/starknet.js/compare/v11.10.8...v11.10.9) (2026-12-07)
 
 ### Bug Fixes
