@@ -65,3 +65,16 @@ build-external-contracts = [
 - The `.sierra.json` files are the `.contract_class.json` artifacts of Scarb, renamed. The `.casm` files
   are the `.compiled_contract_class.json` artifacts, stored on one line, without spaces (content and
   hashes unchanged).
+
+## Poseidon
+
+`Falcon512PoseidonAccountUpgradeable.*`: the account of the `'poseidon'` account type.
+
+- Class hash: `0x024c8f3dfa5425b4436f859316920f738fdddcc96d42a5c3ed174e084ad20b93`. Compiled class hash
+  (BLAKE2s, accepted by starknet-devnet 0.12.0): `0x2f249a8d153f384a9453363263dcf86f24f84eb278bf0bc1c5ffa71b7863145`.
+- Constructor: `public_key: Array<felt252>`. The calldata is `29`, followed by the 29 felts of
+  `Falcon512Signer.getPackedPublicKey()`.
+- Sources, licences and third-party notices: `OZfalcon512PoseidonCode.tar.gz`. Built from it with
+  `scarb --release build` (Scarb 2.22.0, Cairo 2.22.0, Sierra 1.10.0). The `.sierra.json` and `.casm`
+  files are its `.contract_class.json` and `.compiled_contract_class.json` artifacts, renamed and
+  unchanged.

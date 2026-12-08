@@ -126,8 +126,8 @@ describeIfDevnet('ML-KEM key exchange between two Falcon-512 accounts of OpenZep
       signature: await starkAccount.signMessage(key.typedData),
     };
     await expect(mlkem.encapsulate(provider, signedKey, bobAccount.address)).rejects.toThrow(
-      `ML-KEM: the account ${num.toHex(starkAccount.address)} is not a Falcon-512 account of ` +
-        'OpenZeppelin.'
+      `ML-KEM: the account ${num.toHex(starkAccount.address)} is not a Falcon-512 account that ` +
+        "stores its key (a 'poseidon' or OpenZeppelin account)."
     );
   });
 

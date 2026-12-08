@@ -32,8 +32,13 @@ const bobSigner = new Falcon512Signer(falcon512.generateKeyPair().secretKey, {
 const mallorySigner = new Falcon512Signer(falcon512.generateKeyPair().secretKey, {
   accountType: 'oz-hint',
 });
+// Carol has a 'poseidon' account: her signatures have 61 felts.
+const CAROL = '0xca201';
+const carolSigner = new Falcon512Signer(falcon512.generateKeyPair().secretKey, {
+  accountType: 'poseidon',
+});
 
-/** What `get_public_key` of a Falcon-512 account of OpenZeppelin answers: 29, then 29 felts. */
+/** What `get_public_key` of a Falcon-512 account that stores its key answers: 29, then 29 felts. */
 const falconAnswer = (signer: Falcon512Signer): string[] => [
   '0x1d',
   ...signer.getPackedPublicKey(),
@@ -44,6 +49,7 @@ const answers: Record<string, string[]> = {
   [ALICE]: falconAnswer(aliceSigner),
   [BOB]: falconAnswer(bobSigner),
   [MALLORY]: falconAnswer(mallorySigner),
+  [CAROL]: falconAnswer(carolSigner),
   // A Stark account answers one felt.
   [STARK_ACCOUNT]: ['0x123'],
   // 30 felts, but the first one is not 29.
@@ -100,6 +106,21 @@ describe('mlkem: the exchange between Alice and Bob', () => {
     const aliceSecret = await mlkem.decapsulate(provider, signedCapsule, ALICE, aliceKey.seed);
     expect(aliceSecret).toHaveLength(32);
     expect(aliceSecret).toEqual(bobSide.sharedSecret);
+  });
+
+  test("a key signed by a 'poseidon' account (61 felts) is accepted", async () => {
+    const validUntil = inDays(1);
+    const carolKey = mlkem.createKey(CHAIN_ID, validUntil);
+    const signature = await carolSigner.signMessage(carolKey.typedData, CAROL);
+    expect(signature).toHaveLength(61);
+    const signedKey: MlKemSignedKey = {
+      keyOwnerAddress: CAROL,
+      publicKey: carolKey.publicKey,
+      validUntil,
+      signature,
+    };
+    const bobSide = await mlkem.encapsulate(provider, signedKey, BOB);
+    expect(bobSide.capsule).toHaveLength(1088);
   });
 
   test('the seed has 64 bytes, the public key 1184 bytes and the capsule 1088 bytes', async () => {
@@ -219,7 +240,7 @@ describe('mlkem.encapsulate', () => {
     const { signedKey } = await publishAliceKey();
     const starkKey = { ...signedKey, keyOwnerAddress: STARK_ACCOUNT };
     await expect(mlkem.encapsulate(provider, starkKey, BOB)).rejects.toThrow(
-      'ML-KEM: the account 0x57a2c is not a Falcon-512 account of OpenZeppelin.'
+      "ML-KEM: the account 0x57a2c is not a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
     );
   });
 
@@ -227,7 +248,7 @@ describe('mlkem.encapsulate', () => {
     const { signedKey } = await publishAliceKey();
     const oddKey = { ...signedKey, keyOwnerAddress: ODD_ACCOUNT };
     await expect(mlkem.encapsulate(provider, oddKey, BOB)).rejects.toThrow(
-      'ML-KEM: the account 0xdd is not a Falcon-512 account of OpenZeppelin.'
+      "ML-KEM: the account 0xdd is not a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
     );
   });
 
@@ -240,7 +261,7 @@ describe('mlkem.encapsulate', () => {
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toBe(
       'ML-KEM: cannot read the public key of the account 0xdead. The account must be deployed, ' +
-        'and must be a Falcon-512 account of OpenZeppelin.'
+        "and must be a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
     );
     // The error of the node stays available, in `cause`.
     expect(((error as Error).cause as Error).message).toBe(
@@ -326,7 +347,7 @@ describe('mlkem.decapsulate', () => {
     const { signedCapsule } = await sendBobCapsule(signedKey);
     const starkCapsule = { ...signedCapsule, senderAddress: STARK_ACCOUNT };
     await expect(mlkem.decapsulate(provider, starkCapsule, ALICE, aliceKey.seed)).rejects.toThrow(
-      'ML-KEM: the account 0x57a2c is not a Falcon-512 account of OpenZeppelin.'
+      "ML-KEM: the account 0x57a2c is not a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
     );
   });
 });

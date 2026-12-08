@@ -37,10 +37,14 @@ function assertV3(details: starknet.InvocationsDetailsWithNonce): void {
  * Signer for the Falcon-512 accounts (post-quantum signature), in pure TypeScript.
  *
  * Falcon-512 is a signature scheme built on lattices, designed to resist attacks by quantum
- * computers. Three account contracts verify it on-chain, each with its own signature layout: the
- * `accountType` option of the constructor selects it (see `Falcon512AccountType`).
- * - `'s2morrow'` (default): the S2morrow account (https://github.com/feltroidprime/s2morrow), which
- *   hashes the transaction with Poseidon. A signature is 61 felts.
+ * computers. Four account contracts verify it on-chain, each with its own signature layout: the
+ * `accountType` option of the constructor selects it (see `Falcon512AccountType`). Always pass it.
+ * - `'poseidon'`: `Falcon512PoseidonAccountUpgradeable`, built on the Falcon-512 account component
+ *   of OpenZeppelin Contracts for Cairo, which hashes the transaction with Poseidon. A signature is
+ *   61 felts. Its key can change.
+ * - `'s2morrow'`: the S2morrow account (https://github.com/feltroidprime/s2morrow): the same
+ *   signatures as `'poseidon'`, but its key cannot change. Kept for compatibility. It is the
+ *   default; this default will be reviewed in v12.
  * - `'oz-hint'` and `'oz-direct'`: the two Falcon-512 accounts of OpenZeppelin Contracts for Cairo
  *   (pre-release v4.1.0-rc.0), which hash it with SHAKE-256. A signature is 60 felts with the hint
  *   s1·h, which makes the on-chain check cheaper, or 31 felts without it.
@@ -70,22 +74,39 @@ export class Falcon512Signer implements starknet.SignerInterface {
   readonly #accountType: Falcon512AccountType;
 
   /**
+   * Builds a signer for an S2morrow account, the default account type.
+   * @deprecated Pass the options, with an `accountType`: `new Falcon512Signer(secretKey,
+   * { accountType: 'poseidon' })`. The default `'s2morrow'` will be reviewed in v12.
+   * @param {Uint8Array | string} secretKey NIST Falcon-512 secret key (1281 bytes), Uint8Array or
+   * hex string
+   * @example
+   * ```typescript
+   * const mySigner = new Falcon512Signer(secretKey);
+   * // the same as new Falcon512Signer(secretKey, { accountType: 's2morrow' })
+   * ```
+   */
+  constructor(secretKey: Uint8Array | string);
+
+  /**
    * Builds a signer from a NIST Falcon-512 secret key. The key is fully checked, then copied: the
    * signer keeps its own copy, in a private field.
    * @param {Uint8Array | string} secretKey NIST Falcon-512 secret key (1281 bytes), Uint8Array or
    * hex string. Prefer a Uint8Array: a string cannot be wiped from memory.
-   * @param {Falcon512Options} [options] `accountType`: the type of the account that checks the
-   * signatures, `'s2morrow'` (default), `'oz-hint'` or `'oz-direct'`
+   * @param {Falcon512Options} options `accountType`: the type of the account that checks the
+   * signatures, `'poseidon'`, `'oz-hint'`, `'oz-direct'` or `'s2morrow'`. Without it, the default
+   * is `'s2morrow'`; this default will be reviewed in v12
    * @throws {Error} when the secret key or an option is invalid
    * @example
    * ```typescript
    * const { secretKey } = falcon512.generateKeyPair();
-   * const mySigner = new Falcon512Signer(secretKey); // for an S2morrow account
+   * const mySigner = new Falcon512Signer(secretKey, { accountType: 'poseidon' });
    * const myOzSigner = new Falcon512Signer(secretKey, { accountType: 'oz-hint' });
-   * new Falcon512Signer(new Uint8Array(1281));
+   * new Falcon512Signer(new Uint8Array(1281), { accountType: 'poseidon' });
    * // throws Error("Falcon512: invalid secret key header")
    * ```
    */
+  constructor(secretKey: Uint8Array | string, options: Falcon512Options | undefined);
+
   constructor(secretKey: Uint8Array | string, options?: Falcon512Options) {
     const accountType = parseFalconOptions(options); // read before the key is copied
     const bytes = toBytes(secretKey, SECRET_KEY_LENGTH, 'secret key');
@@ -137,7 +158,7 @@ export class Falcon512Signer implements starknet.SignerInterface {
    * @example
    * ```typescript
    * const { secretKey } = falcon512.generateKeyPair();
-   * const mySigner = new Falcon512Signer(secretKey);
+   * const mySigner = new Falcon512Signer(secretKey, { accountType: 'poseidon' });
    * const result = await mySigner.getPubKey();
    * // result = '0x09…' (1796 characters; 09 is the header of the format)
    * ```
@@ -147,16 +168,18 @@ export class Falcon512Signer implements starknet.SignerInterface {
   }
 
   /**
-   * The 29 felts of the public key, in the form the accounts store it: the constructor argument
-   * `pk_packed` of S2morrow, or the `public_key` array of an OpenZeppelin account (whose
-   * constructor calldata is `29`, then these 29 felts). The same for the three account types.
+   * The 29 felts of the public key, in the form the accounts store it: the `public_key` array of a
+   * `'poseidon'` or OpenZeppelin account (whose constructor calldata is `29`, then these 29 felts),
+   * or the constructor argument `pk_packed` of S2morrow. The same for the four account types.
    * @returns {string[]} the 29 felts, as hex strings (a new array at each call)
    * @example
    * ```typescript
    * const { secretKey } = falcon512.generateKeyPair();
-   * const mySigner = new Falcon512Signer(secretKey);
+   * const mySigner = new Falcon512Signer(secretKey, { accountType: 'poseidon' });
    * const result = mySigner.getPackedPublicKey();
    * // result = ['0x…', …] (29 felts)
+   * const constructorCalldata = CallData.compile({ public_key: result });
+   * // constructorCalldata = ['29', '0x…', …]
    * ```
    */
   public getPackedPublicKey(): string[] {
@@ -167,12 +190,12 @@ export class Falcon512Signer implements starknet.SignerInterface {
    * Signs a SNIP-12 message (TypedData) for off-chain use.
    * @param {TypedData} typedData the message to sign
    * @param {string} accountAddress address of the account that signs the message
-   * @returns {Promise<Signature>} the signature, as hex strings: 61 felts (S2morrow), 60
-   * (OpenZeppelin, hint) or 31 (OpenZeppelin, direct)
+   * @returns {Promise<Signature>} the signature, as hex strings: 61 felts (`'poseidon'`,
+   * `'s2morrow'`), 60 (`'oz-hint'`) or 31 (`'oz-direct'`)
    * @example
    * ```typescript
    * const result = await mySigner.signMessage(myTypedData, accountAddress);
-   * // result = ['0x…', …] (S2morrow: 61 felts, random salt); result[29] = '0x2' (salt length)
+   * // result = ['0x…', …] ('poseidon': 61 felts, random salt); result[29] = '0x2' (salt length)
    * ```
    */
   public async signMessage(
@@ -216,7 +239,7 @@ export class Falcon512Signer implements starknet.SignerInterface {
    *   feeDataAvailabilityMode: RPC.EDataAvailabilityMode.L1,
    * };
    * const result = await mySigner.signTransaction(calls, details);
-   * // result = ['0x…', …] (S2morrow: 61 felts)
+   * // result = ['0x…', …] ('poseidon': 61 felts)
    * ```
    */
   public async signTransaction(
@@ -248,13 +271,14 @@ export class Falcon512Signer implements starknet.SignerInterface {
    * @example
    * ```typescript
    * const packedPublicKey = mySigner.getPackedPublicKey();
-   * const classHash = '0x37c7626b50ba517835c9556b53bce57cb6633704bb702f8c2f13a44cf151d5';
+   * const classHash = '0x024c8f3dfa5425b4436f859316920f738fdddcc96d42a5c3ed174e084ad20b93';
+   * const constructorCalldata = CallData.compile({ public_key: packedPublicKey });
    * const salt = packedPublicKey[0];
    * const details: DeployAccountSignerDetails = {
    *   classHash,
-   *   constructorCalldata: packedPublicKey,
+   *   constructorCalldata,
    *   addressSalt: salt,
-   *   contractAddress: hash.calculateContractAddressFromHash(salt, classHash, packedPublicKey, 0),
+   *   contractAddress: hash.calculateContractAddressFromHash(salt, classHash, constructorCalldata, 0),
    *   chainId: constants.StarknetChainId.SN_SEPOLIA,
    *   version: '0x3',
    *   nonce: 0,
@@ -270,7 +294,7 @@ export class Falcon512Signer implements starknet.SignerInterface {
    *   feeDataAvailabilityMode: RPC.EDataAvailabilityMode.L1,
    * };
    * const result = await mySigner.signDeployAccountTransaction(details);
-   * // result = ['0x…', …] (S2morrow: 61 felts)
+   * // result = ['0x…', …] ('poseidon': 61 felts)
    * ```
    */
   public async signDeployAccountTransaction(
@@ -299,8 +323,8 @@ export class Falcon512Signer implements starknet.SignerInterface {
    * ```typescript
    * const details: DeclareSignerDetails = {
    *   senderAddress: accountAddress,
-   *   classHash: '0x37c7626b50ba517835c9556b53bce57cb6633704bb702f8c2f13a44cf151d5',
-   *   compiledClassHash: '0x1f2afb8ae690b84f4b7acfde52fbd2e5a1dc0c910ed898a778dc1ad3339e5c5',
+   *   classHash: '0x024c8f3dfa5425b4436f859316920f738fdddcc96d42a5c3ed174e084ad20b93',
+   *   compiledClassHash: '0x2f249a8d153f384a9453363263dcf86f24f84eb278bf0bc1c5ffa71b7863145',
    *   chainId: constants.StarknetChainId.SN_SEPOLIA,
    *   version: '0x3',
    *   nonce: 2,
@@ -316,7 +340,7 @@ export class Falcon512Signer implements starknet.SignerInterface {
    *   feeDataAvailabilityMode: RPC.EDataAvailabilityMode.L1,
    * };
    * const result = await mySigner.signDeclareTransaction(details);
-   * // result = ['0x…', …] (S2morrow: 61 felts)
+   * // result = ['0x…', …] ('poseidon': 61 felts)
    * ```
    */
   public async signDeclareTransaction(
@@ -344,8 +368,8 @@ export class Falcon512Signer implements starknet.SignerInterface {
    * @param {BigNumberish} accountAddress the address of the account
    * @param {BigNumberish[]} currentPublicKey the 29 felts of the key that the account holds now
    * (`getPackedPublicKey()` of its current signer, or its `get_public_key`)
-   * @returns {Promise<string[]>} the acceptance, as hex strings, in the layout of this signer: 60
-   * felts (`'oz-hint'`) or 31 (`'oz-direct'`)
+   * @returns {Promise<string[]>} the acceptance, as hex strings, in the layout of this signer: 61
+   * felts (`'poseidon'`), 60 (`'oz-hint'`) or 31 (`'oz-direct'`)
    * @throws {Error} for an S2morrow signer (that account cannot change its key), or when the
    * current key has neither 29 felts nor none, or a value is not a felt252. Also when a subclass
    * makes `signRaw` return something else than an array of felts
@@ -400,7 +424,8 @@ export class Falcon512Signer implements starknet.SignerInterface {
    *     return super.signRaw(msgHash);
    *   }
    * }
-   * const result = await new LoggedFalconSigner(secretKey).signMessage(myTypedData, accountAddress);
+   * const mySigner = new LoggedFalconSigner(secretKey, { accountType: 'poseidon' });
+   * const result = await mySigner.signMessage(myTypedData, accountAddress);
    * // logs the hash of the message; result = ['0x…', …] (61 felts)
    * ```
    */
@@ -411,6 +436,7 @@ export class Falcon512Signer implements starknet.SignerInterface {
         return signHashOz(value, this.#secretKey, this.#pkNtt, 'hint');
       case 'oz-direct':
         return signHashOz(value, this.#secretKey, this.#pkNtt, 'direct');
+      case 'poseidon': // the same layout as S2morrow
       default: // 's2morrow'
         return signHash(value, this.#secretKey, this.#pkNtt);
     }

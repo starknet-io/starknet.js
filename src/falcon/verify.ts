@@ -55,27 +55,28 @@ function toPkNtt(
 
 /**
  * Low-level verification, same shape as `ec.starkCurve.verify(signature, msgHash, fullPublicKey)`.
- * @param {Signature} signature the felts of a Falcon-512 signature: 61 (S2morrow), 60
- * (OpenZeppelin, hint) or 31 (OpenZeppelin, direct)
+ * @param {Signature} signature the felts of a Falcon-512 signature: 61 (`'poseidon'`,
+ * `'s2morrow'`), 60 (`'oz-hint'`) or 31 (`'oz-direct'`)
  * @param {BigNumberish} msgHash the signed hash (a transaction hash, or the hash of a SNIP-12
  * message)
  * @param {Uint8Array | string | BigNumberish[]} fullPublicKey the public key: the NIST Falcon-512
  * key (897 bytes, as returned by `getPubKey()`), or the 29 felts of the packed key (as returned by
- * `getPackedPublicKey()`, or by `get_public_key` of an OpenZeppelin account)
- * @param {Falcon512Options} [options] `accountType`: the signature layout to check, `'s2morrow'`
- * (default), `'oz-hint'` or `'oz-direct'`
+ * `getPackedPublicKey()`, or by `get_public_key` of a `'poseidon'` or OpenZeppelin account)
+ * @param {Falcon512Options} [options] `accountType`: the signature layout to check, `'poseidon'`,
+ * `'s2morrow'` (the default, which will be reviewed in v12), `'oz-hint'` or `'oz-direct'`
  * @returns {boolean} true for a valid signature of msgHash in this layout; false for an invalid or
  * malformed signature, a signature in another layout, or a malformed hash
  * @throws {Error} when the public key or an option is invalid
  * @example
  * ```typescript
+ * const options = { accountType: 'poseidon' } as const;
  * const { secretKey, publicKey } = falcon512.generateKeyPair();
- * const mySigner = new Falcon512Signer(secretKey);
+ * const mySigner = new Falcon512Signer(secretKey, options);
  * const signature = await mySigner.signMessage(myTypedData, accountAddress);
  * const msgHash = typedData.getMessageHash(myTypedData, accountAddress);
- * const result = falcon512.verify(signature, msgHash, publicKey);
+ * const result = falcon512.verify(signature, msgHash, publicKey, options);
  * // result = true
- * const result2 = falcon512.verify(signature, '0x1234', publicKey);
+ * const result2 = falcon512.verify(signature, '0x1234', publicKey, options);
  * // result2 = false
  * const myOzSigner = new Falcon512Signer(secretKey, { accountType: 'oz-hint' });
  * const ozSignature = await myOzSigner.signMessage(myTypedData, accountAddress);
@@ -102,6 +103,7 @@ export function verify(
       return verifyHashOz(h, signature, pkNtt, 'hint');
     case 'oz-direct':
       return verifyHashOz(h, signature, pkNtt, 'direct');
+    case 'poseidon': // the same layout as S2morrow
     default: // 's2morrow'
       return verifyHash(h, signature, pkNtt);
   }
@@ -111,8 +113,8 @@ export function verify(
  * Checks a SNIP-12 message signed by a Falcon-512 account. Same shapes as
  * `typedData.verifyMessage`, with the options of `falcon512.verify` at the end.
  * @param {BigNumberish | TypedData} message a TypedData message, or its hash (SNIP-12)
- * @param {Signature} signature the felts of a Falcon-512 signature: 61 (S2morrow), 60
- * (OpenZeppelin, hint) or 31 (OpenZeppelin, direct)
+ * @param {Signature} signature the felts of a Falcon-512 signature: 61 (`'poseidon'`,
+ * `'s2morrow'`), 60 (`'oz-hint'`) or 31 (`'oz-direct'`)
  * @param {Uint8Array | string | BigNumberish[]} fullPublicKey the NIST Falcon-512 key (897 bytes,
  * as returned by `getPubKey()`), or the 29 felts of the packed key
  * @param {BigNumberish} accountAddress address of the account that signed the message, required
