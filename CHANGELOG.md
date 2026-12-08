@@ -1,3 +1,9 @@
+# [11.12.0](https://github.com/starknet-io/starknet.js/compare/v11.11.0...v11.12.0) (2026-12-08)
+
+### Features
+
+- **falcon:** add the accountType 'poseidon' for Falcon512PoseidonAccountUpgradeable ([79ffd7d](https://github.com/starknet-io/starknet.js/commit/79ffd7db517c500256ef2eef20674d80f4aa81f4))
+
 # [11.11.0](https://github.com/starknet-io/starknet.js/compare/v11.10.9...v11.11.0) (2026-12-08)
 
 ### Features
