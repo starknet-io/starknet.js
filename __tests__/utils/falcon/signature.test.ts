@@ -2,7 +2,7 @@ import { randomBytes } from '@noble/hashes/utils.js';
 import { constants, encode, num } from '../../../src';
 import { falcon512 } from '../../../src/falcon';
 import { nobleEngine, type FalconEngine } from '../../../src/falcon/engine/engine';
-import { falcon512 as nobleFalcon512 } from '../../../src/falcon/engine/noble/falcon';
+import { falcon512 as nobleFalcon512 } from '../../../src/thirdParty/noble-post-quantum/falcon';
 import { PACKED_SLOTS, Q, QB } from '../../../src/falcon/s2morrow/constants';
 import { hashToPoint } from '../../../src/falcon/s2morrow/hashToPoint';
 import { publicKeyToNtt } from '../../../src/falcon/s2morrow/keys';

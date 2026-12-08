@@ -28,6 +28,11 @@
       "types": "./dist/falcon/index.d.ts",
       "import": "./dist/falcon/index.mjs",
       "require": "./dist/falcon/index.js"
+    },
+    "./slh-dsa": {
+      "types": "./dist/slh-dsa/index.d.ts",
+      "import": "./dist/slh-dsa/index.mjs",
+      "require": "./dist/slh-dsa/index.js"
     }
   },
   "typesVersions": {
@@ -37,6 +42,9 @@
       ],
       "falcon": [
         "./dist/falcon/index.d.ts"
+      ],
+      "slh-dsa": [
+        "./dist/slh-dsa/index.d.ts"
       ]
     }
   },

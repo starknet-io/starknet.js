@@ -2,7 +2,7 @@
 
 ## Origin
 
-- Package: `@noble/post-quantum@0.7.1` (npm): `src/falcon.ts`, `src/ml-kem.ts`, `src/_crystals.ts`, `src/utils.ts`, `LICENSE` (MIT, Paul Miller).
+- Package: `@noble/post-quantum@0.7.1` (npm): `src/falcon.ts`, `src/ml-kem.ts`, `src/slh-dsa.ts`, `src/_crystals.ts`, `src/utils.ts`, `LICENSE` (MIT, Paul Miller).
 - npm integrity: `sha512-+P9981IiAnVh+rmcubozzVwrEy3XsN/tMhTnvsjV9VDaYpOnNCqWqKo2FLWxbu92YHfjGIlE5XnW175UK+ln+Q==`
 - Upstream repository: https://github.com/paulmillr/noble-post-quantum
 
@@ -18,10 +18,16 @@ https://github.com/paulmillr/noble-post-quantum/pull/55.
 namespace). So all the noble code of this entry point comes from one source, and ML-KEM reuses `_crystals.ts` and
 `utils.ts`. It moves to the npm package together with Falcon.
 
+`slh-dsa.ts` (SLH-DSA, FIPS 205) is copied for `starknet/slh-dsa`. Its account contract verifies SLH-DSA-128s
+signatures built as the SHA2 instantiation of FIPS 205 (category 1), with BLAKE2s in place of SHA-256 and the full
+32-byte ADRS. noble 0.7.1 builds its SHA2 variants with an internal factory, `genSha(h0, h1)`, that takes the hash
+function as a parameter, but does not export it. So the copy adds the BLAKE2s variant next to the SHA2 ones. This
+variant does not conform to FIPS 205: it is not proposed upstream.
+
 ## Changes (nothing else is modified)
 
 1. Relative import specifiers `'./x.ts'` → `'./x'` (starknet.js uses extensionless relative imports, resolved by tsup and Jest).
-2. A first line `/* eslint-disable -- … */` in the four `.ts` files: the lint rules of starknet.js do not apply to
+2. A first line `/* eslint-disable -- … */` in the five `.ts` files: the lint rules of starknet.js do not apply to
    this copy, and `eslint --fix` must not rewrite it. Prettier skips the whole folder through `.prettierignore`, at the
    root of the repo.
 3. New exported types `FalconInternalSignOpts` and `FalconInternal`, placed before the JSDoc of type `Falcon`; field
@@ -32,13 +38,19 @@ namespace). So all the noble code of this entry point comes from one source, and
      (`opts.random` for tests only); throws after 1000 attempts (`opts.maxIterations`) instead of
      looping forever; validates the hash point (512 coefficients < q) and works on a copy.
    - `internal.verify(s2, hashPoint, publicKey)`: `verifyRaw` without decoding and hashing.
+5. In `slh-dsa.ts`, after `SHA512_SIMPLE`: a constant `BLAKE2S_SIMPLE` (`isCompressed: false`,
+   `getContext: genSha(blake2s, blake2s)`) and the export
+   `slh_dsa_blake2s_128s = gen(PARAMS['128s'], BLAKE2S_SIMPLE)`. With it, an import of `blake2s` from
+   `@noble/hashes/blake2.js`, and `typeof blake2s` added to the type `ShaType`. The other SLH-DSA variants do not
+   change.
 
-`ml-kem.ts` has changes 1 and 2 only.
+`ml-kem.ts` has changes 1 and 2 only. `slh-dsa.ts` has changes 1, 2 and 5.
 
 ## When this copy goes away
 
-When noble publishes an equivalent API, `starknet/falcon` switches to the npm package and this folder is deleted.
-The steps are listed in the JSDoc of `../engine.ts`.
+When noble publishes an equivalent API, `starknet/falcon` switches to the npm package, and `falcon.ts`, `ml-kem.ts`
+and `_crystals.ts` are deleted from this folder. The steps are listed in the JSDoc of `src/falcon/engine/engine.ts`.
+`slh-dsa.ts`, `utils.ts` and `LICENSE` stay: noble has no reason to publish the BLAKE2s variant.
 
 ## Diff against upstream
 
@@ -241,6 +253,52 @@ The steps are listed in the JSDoc of `../engine.ts`.
  /**
   * Utilities for hex, bytearray and number handling.
   * @module
+--- upstream/slh-dsa.ts
++++ vendored/slh-dsa.ts
+@@ -1,3 +1,4 @@
++/* eslint-disable -- vendored copy of @noble/post-quantum 0.7.1, kept as is: see PATCH.md */
+ /**
+  * SLH-DSA: StateLess Hash-based Digital Signature Standard from
+  * [FIPS-205](https://csrc.nist.gov/pubs/fips/205/ipd). A.k.a. Sphincs+ v3.1.
+@@ -30,6 +31,7 @@
+ import { hmac } from '@noble/hashes/hmac.js';
+ import { bytesToNumberBE, numberToBytesBE } from '@noble/curves/utils.js';
+ import { sha256, sha512 } from '@noble/hashes/sha2.js';
++import { blake2s } from '@noble/hashes/blake2.js';
+ import { shake256 } from '@noble/hashes/sha3.js';
+ import { concatBytes, createView, type CHash } from '@noble/hashes/utils.js';
+ import {
+@@ -51,7 +53,7 @@
+   type TArg,
+   type TRet,
+   type VerOpts,
+-} from './utils.ts';
++} from './utils';
+ 
+ // Keys the internal SLH-DSA surface accepts. `context` is deliberately absent: the public
+ // wrappers consume it when they format M' and must not forward it, because a key that is
+@@ -888,7 +890,7 @@
+ export const slh_dsa_shake_256s: TRet<SphincsSigner> = /* @__PURE__ */ (() =>
+   gen(PARAMS['256s'], SHAKE_SIMPLE))();
+ 
+-type ShaType = typeof sha256 | typeof sha512;
++type ShaType = typeof sha256 | typeof sha512 | typeof blake2s;
+ // FIPS 205 §11.2 SHA2 instantiation. The `h0` / `h1` split is intentional:
+ // category-1 keeps everything on SHA-256, while category-3/5 keep `PRFaddr` / `thash1`
+ // on SHA-256 but switch `PRFmsg`, `Hmsg`, and multi-block `thashN` to SHA-512.
+@@ -1021,6 +1023,12 @@
+   isCompressed: true,
+   getContext: genSha(sha256, sha512),
+ }))();
++const BLAKE2S_SIMPLE = /* @__PURE__ */ (() => ({
++  isCompressed: false,
++  getContext: genSha(blake2s, blake2s),
++}))();
++export const slh_dsa_blake2s_128s: TRet<SphincsSigner> = /* @__PURE__ */ (() =>
++  gen(PARAMS['128s'], BLAKE2S_SIMPLE))();
+ 
+ /**
+  * SLH-DSA-SHA2-128f: Table 2 row `n=16, h=66, d=22, h'=3, a=6, k=33, lg w=4, m=34`;
 ```
 
 ## SHA-256 of the upstream files
@@ -248,18 +306,20 @@ The steps are listed in the JSDoc of `../engine.ts`.
 ```
 2af7f10e37bc0360503aab1a8b349759160cc22e2409e943542ac931905459a2  falcon.ts
 774c5e295b0fc82ceb3999f1f8a37a845fb0a48326a4648c5224b9ea49f0823b  ml-kem.ts
+51bbfa73d94edd9e0a7c20430def0d6c17c610f0d66045193304635542cd0a23  slh-dsa.ts
 6fd3e3340618c4da1d1bcde76893beed5ea642274f874e8b25dfea4af13660ec  _crystals.ts
 4d257a3f99c8ac0d6e74116086021e125de7d012a827e68af1f0a91b57034a02  utils.ts
 ```
 
 ## SHA-256 of the vendored files
 
-Checked by `__tests__/utils/falcon/vendor.test.ts`. Regenerate this section after any intended change of a vendored file.
+Checked by `__tests__/utils/thirdParty/vendor.test.ts`. Regenerate this section after any intended change of a vendored file.
 
 ```
 0dea4b70b40ca57e3cfe30186e3dbd245147fe4d83ac566e92e70203aac59034  LICENSE
 ab0046303859b97176511aef7986295c10885380fbe1bf39f789183350b08ce7  _crystals.ts
 56b7fba7b1ddabb87d7f48ad19cc712f9b5c1587938c468e5e40bd0aefc31759  falcon.ts
 ba2ae6566f9b74a2b0f041ae24d1fd031686607edda5500f91e64d186b022580  ml-kem.ts
+a6127a183d4b3ef2dfa719cbe3a4ce4c88223f00a96234c6b7da0314c6ace50b  slh-dsa.ts
 d72471fb94efbe5fb4ce2b54a51874d7d5878e28167382be16b309d3be29cd96  utils.ts
 ```

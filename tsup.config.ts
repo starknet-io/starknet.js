@@ -21,11 +21,11 @@ const browserNodeShimPlugin: Plugin = {
 
 export default defineConfig((overrideOptions) => {
   const baseConfig: Options = {
-    // `src/ledger/index.ts` and `src/falcon/index.ts` are the `starknet/ledger` and
-    // `starknet/falcon` entry points, built to `dist/<name>/index.*`
-    // (see `exports` in package.json).
-    entry: ['src/index.ts', 'src/ledger/index.ts', 'src/falcon/index.ts'],
-    // `src/ledger` and `src/falcon` import the package by its name. Keeping that import makes
+    // `src/ledger/index.ts`, `src/falcon/index.ts` and `src/slh-dsa/index.ts` are the
+    // `starknet/ledger`, `starknet/falcon` and `starknet/slh-dsa` entry points, built to
+    // `dist/<name>/index.*` (see `exports` in package.json).
+    entry: ['src/index.ts', 'src/ledger/index.ts', 'src/falcon/index.ts', 'src/slh-dsa/index.ts'],
+    // `src/ledger`, `src/falcon` and `src/slh-dsa` import the package by its name. Keeping that import makes
     // their `dist/<name>/*` load `dist/index.*`, instead of holding a second copy of the library.
     external: ['starknet'],
     // No shared chunk between the entry points: `dist/index.mjs` stays one self-contained file.

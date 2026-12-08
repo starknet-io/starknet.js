@@ -32,9 +32,9 @@
   derived from them, FFT basis) in `finally` blocks, also when an error is thrown.
 - **Bounded work.** Sampling is capped at 1000 attempts. A felt string longer than any felt252
   (more than 64 hex or 76 decimal digits) is refused before any conversion.
-- **Traceable vendored code.** `src/falcon/engine/noble/PATCH.md` records the upstream package, the
-  exact diff and the SHA-256 of every vendored file, checked by
-  `__tests__/utils/falcon/vendor.test.ts`.
+- **Traceable vendored code.** `src/thirdParty/noble-post-quantum/PATCH.md` records the upstream
+  package, the exact diff and the SHA-256 of every vendored file, checked by
+  `__tests__/utils/thirdParty/vendor.test.ts`.
 
 ## What is NOT covered
 

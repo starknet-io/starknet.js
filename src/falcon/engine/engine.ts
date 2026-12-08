@@ -1,4 +1,4 @@
-import { falcon512 } from './noble/falcon';
+import { falcon512 } from '../../thirdParty/noble-post-quantum/falcon';
 
 /**
  * Falcon-512 primitives used by the S2morrow layer (NIST key formats). `nobleEngine` is the only
@@ -67,14 +67,15 @@ export interface FalconEngine {
  * The engine of `starknet/falcon`, backed by a copy of `@noble/post-quantum` 0.7.1. This file is
  * the only one of `src/falcon/` that imports the copy.
  *
- * What is copied: `noble/falcon.ts`, `noble/ml-kem.ts`, `noble/_crystals.ts`, `noble/utils.ts` and
- * `noble/LICENSE` (MIT, Paul Miller), from the npm package `@noble/post-quantum@0.7.1`. The copy
- * adds one thing: `falcon512.internal`, with `sign(hashPoint, secretKey)` and
+ * The copy is in `src/thirdParty/noble-post-quantum/`, shared with `starknet/slh-dsa`. For Falcon
+ * and ML-KEM, it holds `falcon.ts`, `ml-kem.ts`, `_crystals.ts`, `utils.ts` and `LICENSE` (MIT,
+ * Paul Miller), from the npm package `@noble/post-quantum@0.7.1`. For Falcon, the copy adds one
+ * thing: `falcon512.internal`, with `sign(hashPoint, secretKey)` and
  * `verify(s2, hashPoint, publicKey)`.
  * noble 0.7.1 computes the hash point itself, with SHAKE256, inside `genFalcon`; the S2morrow
- * account needs a Poseidon hash point, computed by `s2morrow/hashToPoint.ts`. `noble/PATCH.md`
- * lists the changes, the exact diff and the SHA-256 of each copied file, checked by
- * `__tests__/utils/falcon/vendor.test.ts`. ESLint and Prettier skip the copy.
+ * account needs a Poseidon hash point, computed by `s2morrow/hashToPoint.ts`. `PATCH.md`, in the
+ * same folder, lists the changes, the exact diff and the SHA-256 of each copied file, checked by
+ * `__tests__/utils/thirdParty/vendor.test.ts`. ESLint and Prettier skip the copy.
  *
  * Why a copy: this API is proposed to noble in
  * https://github.com/paulmillr/noble-post-quantum/pull/55, not merged yet (2026-10-16).
@@ -84,10 +85,12 @@ export interface FalconEngine {
  *    (only the copy imports it; noble brings its own).
  * 2. Here: import `falcon512` from `@noble/post-quantum/falcon.js`, and adapt the four functions
  *    below if the published names differ. Import `ml_kem768` from `@noble/post-quantum/ml-kem.js`.
- * 3. Delete the folder `noble/`, its line in `.prettierignore` (and the file, if no other line is
- *    left), the test `__tests__/utils/falcon/vendor.test.ts`, and the point "Traceable vendored
- *    code" of `src/falcon/SECURITY.md`.
- * 4. Tests: in `engine.test.ts`, `keys.test.ts` and `signature.test.ts`, import `falcon512` from
+ * 3. Delete `falcon.ts`, `ml-kem.ts` and `_crystals.ts` from the copy, with their lines in
+ *    `PATCH.md` and in `__tests__/utils/thirdParty/vendor.test.ts`, and the point "Traceable
+ *    vendored code" of `src/falcon/SECURITY.md`. Keep the folder: `starknet/slh-dsa` still uses
+ *    `slh-dsa.ts`, `utils.ts` and `LICENSE`.
+ * 4. Tests: in `engine.test.ts`, `keys.test.ts`, `signature.test.ts` and `ozSignature.test.ts`,
+ *    import `falcon512` from
  *    `@noble/post-quantum/falcon.js`; `engine.test.ts` checks the patched API: adapt it to the
  *    published one. In `boundaries.test.ts`, replace `@noble/ciphers` with `@noble/post-quantum`.
  * 5. Docs: remove the mention of the copy from the JSDoc of `Falcon512Signer` and from the module
@@ -106,4 +109,4 @@ export const nobleEngine: FalconEngine = Object.freeze({
 
 // ML-KEM-768 (FIPS 203), for the `mlkem` key exchange. Same copy of noble 0.7.1, with no change to
 // its code: its API is the one of the npm package.
-export { ml_kem768 } from './noble/ml-kem';
+export { ml_kem768 } from '../../thirdParty/noble-post-quantum/ml-kem';

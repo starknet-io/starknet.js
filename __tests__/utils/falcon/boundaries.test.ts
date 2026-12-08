@@ -2,7 +2,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 // src/falcon/ reaches the core of starknet.js only through the package name, and stays browser-safe.
-const FALCON = path.join(__dirname, '..', '..', '..', 'src', 'falcon');
+// Its only relative import outside its folder is the copy of noble, shared with src/slh-dsa/.
+const SRC = path.join(__dirname, '..', '..', '..', 'src');
+const FALCON = path.join(SRC, 'falcon');
+const NOBLE = path.join(SRC, 'thirdParty', 'noble-post-quantum');
 const ALLOWED_PACKAGES = [
   '@noble/ciphers',
   '@noble/curves',
@@ -34,8 +37,15 @@ const importSpecifiers = (source: string): string[] => {
 };
 
 const falconFiles = listTsFiles(FALCON);
-const relative = (file: string): string => path.relative(FALCON, file);
-const isVendored = (file: string): boolean => file.includes(`${path.sep}noble${path.sep}`);
+const nobleFiles = listTsFiles(NOBLE);
+const relative = (file: string): string => path.relative(SRC, file);
+
+/**
+ * The folders that a relative import of this file may reach: a file of src/falcon/ may import from
+ * src/falcon/ and from the noble copy; a file of the copy, only from the copy.
+ */
+const allowedFolders = (file: string): string[] =>
+  file.startsWith(NOBLE) ? [NOBLE] : [FALCON, NOBLE];
 
 describe('src/falcon boundaries', () => {
   test('the import scanner sees side-effect imports and import(), not commented ones', () => {
@@ -43,12 +53,13 @@ describe('src/falcon boundaries', () => {
     expect(importSpecifiers(source)).toEqual(['x', 'y']);
   });
 
-  test('relative imports stay inside src/falcon/ and packages are in the allow-list', () => {
-    const violations = falconFiles.flatMap((file) =>
+  test('relative imports stay inside src/falcon/ or the noble copy, and packages are in the allow-list', () => {
+    const violations = [...falconFiles, ...nobleFiles].flatMap((file) =>
       importSpecifiers(readFileSync(file, 'utf8')).flatMap((specifier) => {
         if (specifier.startsWith('.')) {
-          const inside = path.resolve(path.dirname(file), specifier).startsWith(FALCON);
-          return inside ? [] : [`${relative(file)}: import '${specifier}' leaves src/falcon/`];
+          const target = path.resolve(path.dirname(file), specifier);
+          const inside = allowedFolders(file).some((folder) => target.startsWith(folder));
+          return inside ? [] : [`${relative(file)}: import '${specifier}' leaves its folders`];
         }
         const allowed = ALLOWED_PACKAGES.some(
           (pkg) => specifier === pkg || specifier.startsWith(`${pkg}/`)
@@ -69,18 +80,16 @@ describe('src/falcon boundaries', () => {
     expect(violations).toEqual([]);
   });
 
-  test('no Node-only API and no console output outside the vendored noble copy', () => {
-    const violations = falconFiles
-      .filter((file) => !isVendored(file))
-      .flatMap((file) => {
-        const code = withoutComments(readFileSync(file, 'utf8'));
-        return [
-          ...(/\b(Buffer|process|require)\s*[.(]/.test(code)
-            ? [`${relative(file)}: Node-only API`]
-            : []),
-          ...(/console\.(log|info|debug)/.test(code) ? [`${relative(file)}: console output`] : []),
-        ];
-      });
+  test('no Node-only API and no console output in src/falcon/', () => {
+    const violations = falconFiles.flatMap((file) => {
+      const code = withoutComments(readFileSync(file, 'utf8'));
+      return [
+        ...(/\b(Buffer|process|require)\s*[.(]/.test(code)
+          ? [`${relative(file)}: Node-only API`]
+          : []),
+        ...(/console\.(log|info|debug)/.test(code) ? [`${relative(file)}: console output`] : []),
+      ];
+    });
     expect(violations).toEqual([]);
   });
 

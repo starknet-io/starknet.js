@@ -2,7 +2,7 @@
 import { runInNewContext } from 'node:vm';
 import { encode } from '../../../src';
 import { falcon512 } from '../../../src/falcon';
-import { falcon512 as nobleFalcon512 } from '../../../src/falcon/engine/noble/falcon';
+import { falcon512 as nobleFalcon512 } from '../../../src/thirdParty/noble-post-quantum/falcon';
 import { N, Q } from '../../../src/falcon/s2morrow/constants';
 // Not exported by starknet/falcon: reached through their module.
 import {
