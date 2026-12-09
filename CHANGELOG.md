@@ -1,3 +1,9 @@
+# [11.13.0](https://github.com/starknet-io/starknet.js/compare/v11.12.0...v11.13.0) (2026-12-09)
+
+### Features
+
+- **falcon:** accept SLH-DSA accounts in the mlkem key exchange ([00d567c](https://github.com/starknet-io/starknet.js/commit/00d567ce0cf4ee7740b96832557f19b962511231))
+
 # [11.12.0](https://github.com/starknet-io/starknet.js/compare/v11.11.0...v11.12.0) (2026-12-08)
 
 ### Features
