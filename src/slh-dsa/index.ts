@@ -17,6 +17,9 @@
  * The SLH-DSA code is a copy of `@noble/post-quantum` 0.7.1 (MIT, Paul Miller), with one addition:
  * the BLAKE2s variant. Status: the account contract is not audited; a signature takes about 10 s in
  * JavaScript and blocks the thread. Details in the documentation of `SlhDsaSigner`.
+ *
+ * To share a post-quantum secret with another account, use `mlkem` of `starknet/falcon`: it accepts
+ * the SLH-DSA accounts (ML-KEM-768, FIPS 203).
  * @module
  */
 export { SlhDsaSigner } from './SlhDsaSigner';

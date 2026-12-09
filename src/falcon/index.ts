@@ -12,8 +12,9 @@
  * const myOzSigner = new Falcon512Signer(secretKey, { accountType: 'oz-hint' });
  * ```
  *
- * `mlkem` is a post-quantum key exchange between two Falcon-512 accounts that store their key
- * (`get_public_key`: the `'poseidon'` and OpenZeppelin accounts), with ML-KEM-768 (FIPS 203). Alice
+ * `mlkem` is a post-quantum key exchange between two accounts that store their key
+ * (`get_public_key`): Falcon-512 accounts (`'poseidon'` and OpenZeppelin) and SLH-DSA accounts,
+ * whose signatures `starknet/slh-dsa` checks. It uses ML-KEM-768 (FIPS 203). Alice
  * publishes an ML-KEM key, signed by her account. Bob sends her a capsule, signed by his account.
  * Then both have the same secret. See `mlkem.createKey`.
  *

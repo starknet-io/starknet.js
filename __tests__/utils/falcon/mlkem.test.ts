@@ -1,7 +1,7 @@
 // Same import as in src/falcon/: the editor then sees the type of provider that `mlkem` expects.
 // (tsconfig.json does not include __tests__/, so the editor reads `starknet` from dist/.)
 import type { ProviderInterface } from 'starknet';
-import { constants, num, type Call, type Signature } from '../../../src';
+import { constants, encode, num, type Call, type Signature } from '../../../src';
 import {
   Falcon512Signer,
   falcon512,
@@ -11,6 +11,10 @@ import {
 } from '../../../src/falcon';
 // Not exported by starknet/falcon: reached through its module.
 import { hashBytes } from '../../../src/falcon/mlkem/utils/bytes';
+// SLH-DSA keys A and B, and an exchange between two SLH-DSA accounts, signed once by these keys: a
+// SLH-DSA signature takes about 10 s, so the tests only check stored ones.
+import slhDsaKeys from '../../../__mocks__/slhDsa/blake2sTestData.json';
+import slhDsaExchange from '../../../__mocks__/slhDsa/mlkemTestData.json';
 
 const CHAIN_ID = constants.StarknetChainId.SN_SEPOLIA;
 
@@ -21,6 +25,7 @@ const MALLORY = '0xbad';
 const STARK_ACCOUNT = '0x57a2c';
 const ODD_ACCOUNT = '0xdd';
 const ACCOUNT_WITHOUT_GETTER = '0xdead';
+const NOT_SLH_DSA_ACCOUNT = '0x3f';
 
 // Alice signs with the hint (60 felts), Bob without it (31 felts): the tests cover both layouts.
 const aliceSigner = new Falcon512Signer(falcon512.generateKeyPair().secretKey, {
@@ -54,6 +59,11 @@ const answers: Record<string, string[]> = {
   [STARK_ACCOUNT]: ['0x123'],
   // 30 felts, but the first one is not 29.
   [ODD_ACCOUNT]: ['0x1e', ...aliceSigner.getPackedPublicKey()],
+  // Dave and Erin have SLH-DSA accounts: 2, then PK.seed and PK.root.
+  [slhDsaExchange.dave]: ['0x2', ...slhDsaKeys.packedPublicKeyA],
+  [slhDsaExchange.erin]: ['0x2', ...slhDsaKeys.packedPublicKeyB],
+  // 3 felts that start with 2, but not an SLH-DSA key: a felt is not below 2^128.
+  [NOT_SLH_DSA_ACCOUNT]: ['0x2', `0x${'f'.repeat(40)}`, '0x1'],
 };
 
 // A provider without a node. For an account that is not in `answers`, it throws an error, like a
@@ -240,7 +250,7 @@ describe('mlkem.encapsulate', () => {
     const { signedKey } = await publishAliceKey();
     const starkKey = { ...signedKey, keyOwnerAddress: STARK_ACCOUNT };
     await expect(mlkem.encapsulate(provider, starkKey, BOB)).rejects.toThrow(
-      "ML-KEM: the account 0x57a2c is not a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
+      "ML-KEM: the account 0x57a2c is not a post-quantum account that stores its key (a Falcon-512 'poseidon' or OpenZeppelin account, or an SLH-DSA account)."
     );
   });
 
@@ -248,7 +258,7 @@ describe('mlkem.encapsulate', () => {
     const { signedKey } = await publishAliceKey();
     const oddKey = { ...signedKey, keyOwnerAddress: ODD_ACCOUNT };
     await expect(mlkem.encapsulate(provider, oddKey, BOB)).rejects.toThrow(
-      "ML-KEM: the account 0xdd is not a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
+      "ML-KEM: the account 0xdd is not a post-quantum account that stores its key (a Falcon-512 'poseidon' or OpenZeppelin account, or an SLH-DSA account)."
     );
   });
 
@@ -261,7 +271,7 @@ describe('mlkem.encapsulate', () => {
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toBe(
       'ML-KEM: cannot read the public key of the account 0xdead. The account must be deployed, ' +
-        "and must be a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
+        "and must be a post-quantum account that stores its key (a Falcon-512 'poseidon' or OpenZeppelin account, or an SLH-DSA account)."
     );
     // The error of the node stays available, in `cause`.
     expect(((error as Error).cause as Error).message).toBe(
@@ -347,7 +357,66 @@ describe('mlkem.decapsulate', () => {
     const { signedCapsule } = await sendBobCapsule(signedKey);
     const starkCapsule = { ...signedCapsule, senderAddress: STARK_ACCOUNT };
     await expect(mlkem.decapsulate(provider, starkCapsule, ALICE, aliceKey.seed)).rejects.toThrow(
-      "ML-KEM: the account 0x57a2c is not a Falcon-512 account that stores its key (a 'poseidon' or OpenZeppelin account)."
+      "ML-KEM: the account 0x57a2c is not a post-quantum account that stores its key (a Falcon-512 'poseidon' or OpenZeppelin account, or an SLH-DSA account)."
+    );
+  });
+});
+
+describe('mlkem with SLH-DSA accounts', () => {
+  const { dave, erin } = slhDsaExchange;
+  const seed = encode.hexStringToUint8Array(slhDsaExchange.seed);
+  /** The key of Dave, signed by his SLH-DSA account (key A). */
+  const daveSignedKey: MlKemSignedKey = {
+    keyOwnerAddress: dave,
+    publicKey: encode.hexStringToUint8Array(slhDsaExchange.publicKey),
+    validUntil: slhDsaExchange.validUntil,
+    signature: slhDsaExchange.keySignature,
+  };
+
+  test('a capsule signed by an SLH-DSA account gives the expected secret', async () => {
+    const signedCapsule: MlKemSignedCapsule = {
+      senderAddress: erin,
+      capsule: encode.hexStringToUint8Array(slhDsaExchange.capsule),
+      timestamp: slhDsaExchange.timestamp,
+      signature: slhDsaExchange.capsuleSignature,
+    };
+    const daveSecret = await mlkem.decapsulate(provider, signedCapsule, dave, seed);
+    expect(daveSecret).toEqual(encode.hexStringToUint8Array(slhDsaExchange.sharedSecret));
+  });
+
+  test('an SLH-DSA account and a Falcon-512 account get the same secret', async () => {
+    // Bob (Falcon-512) makes a capsule for the key of Dave (SLH-DSA), and signs it.
+    const bobSide = await mlkem.encapsulate(provider, daveSignedKey, BOB);
+    const signature = await bobSigner.signMessage(bobSide.typedData, BOB);
+    const signedCapsule: MlKemSignedCapsule = {
+      senderAddress: BOB,
+      capsule: bobSide.capsule,
+      timestamp: bobSide.timestamp,
+      signature,
+    };
+    const daveSecret = await mlkem.decapsulate(provider, signedCapsule, dave, seed);
+    expect(daveSecret).toEqual(bobSide.sharedSecret);
+  });
+
+  test('refuses an SLH-DSA signature for an account that stores another key', async () => {
+    // Erin stores key B, but the signature was made by key A.
+    const wrongOwner = { ...daveSignedKey, keyOwnerAddress: erin };
+    await expect(mlkem.encapsulate(provider, wrongOwner, BOB)).rejects.toThrow(
+      'ML-KEM: the signature of the account 0xe41a is not valid.'
+    );
+  });
+
+  test('refuses an account that answers 3 felts but has no SLH-DSA key, with an ML-KEM error', async () => {
+    const notSlhDsa = { ...daveSignedKey, keyOwnerAddress: NOT_SLH_DSA_ACCOUNT };
+    const error = await mlkem
+      .encapsulate(provider, notSlhDsa, BOB)
+      .catch((reason: Error) => reason);
+    expect((error as Error).message).toBe(
+      'ML-KEM: the signature of the account 0x3f is not valid.'
+    );
+    // The error of starknet/slh-dsa stays available, in `cause`.
+    expect(((error as Error).cause as Error).message).toBe(
+      'SLH-DSA: public key[0] is not below 2^128'
     );
   });
 });

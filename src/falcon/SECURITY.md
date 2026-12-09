@@ -66,17 +66,19 @@ transferring the funds. An OpenZeppelin account can change its key instead, at t
 
 ## The ML-KEM key exchange (`mlkem`)
 
-Two Falcon accounts share a secret with ML-KEM-768 (FIPS 203): Alice signs her ML-KEM public key,
-Bob signs the capsule he sends to her, and both get the same 32-byte secret.
+Two post-quantum accounts share a secret with ML-KEM-768 (FIPS 203): Alice signs her ML-KEM public
+key, Bob signs the capsule he sends to her, and both get the same 32-byte secret.
 
 What is covered:
 
 - **Both sides are authenticated, with a post-quantum signature.** The two SNIP-12 messages (domain
-  `ML-KEM key exchange`, version 1) are signed by the Falcon accounts. `encapsulate` and
-  `decapsulate` check each signature off-chain, with the Falcon key that the account stores
-  (`get_public_key`), read again at each call. Only the Falcon-512 accounts of OpenZeppelin are
-  accepted: a Stark account, an S2morrow account (no `get_public_key`) or an address without an
-  account is refused. A missing signature is refused too.
+  `ML-KEM key exchange`, version 1) are signed by the two accounts. `encapsulate` and `decapsulate`
+  check each signature off-chain, with the key that the account stores (`get_public_key`), read
+  again at each call. The answer tells the scheme: `29`, then 29 felts, for a Falcon-512 account
+  (`'poseidon'` or OpenZeppelin); `2`, then 2 felts, for an SLH-DSA account, checked by
+  `starknet/slh-dsa`. Alice and Bob may use different schemes. A Stark account (one felt), an
+  S2morrow account (no `get_public_key`) or an address without an account is refused. A missing
+  signature is refused too.
 - **Each signature covers the whole exchange.** The signature of Bob covers the address of Alice,
   the hash of her key, the hash of the capsule and the timestamp. The chain id is in the domain, and
   the address of the signer is in the SNIP-12 hash. So a capsule changed on the way, made for another
@@ -97,7 +99,8 @@ What is NOT covered:
 
 - **Storage of the seed.** `createKey` gives the 64-byte seed to the caller, and the dapp must
   store it. A wallet only signs the two messages: it does not keep the ML-KEM key. The seed cannot
-  be built again from the wallet, because each Falcon signature has a random salt.
+  be built again from the wallet, because each Falcon-512 or SLH-DSA signature draws a random
+  value.
 - **Forward secrecy.** If a seed leaks, every capsule made for its key can be opened. Keep
   `validUntil` short, or use one key per session.
 - **Replay.** A capsule received twice gives the same secret again: `decapsulate` does not check

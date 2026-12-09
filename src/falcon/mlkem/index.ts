@@ -1,5 +1,6 @@
 /**
- * A post-quantum key exchange between two Falcon-512 accounts of OpenZeppelin, with ML-KEM-768
+ * A post-quantum key exchange between two post-quantum accounts that store their key (Falcon-512
+ * `'poseidon'` or OpenZeppelin accounts, and SLH-DSA accounts, in any mix), with ML-KEM-768
  * (FIPS 203). Alice and Bob get the same secret of 32 bytes, for example the key of an encrypted
  * message. The secret itself is never sent.
  *
@@ -11,7 +12,8 @@
  * 3. Alice calls `decapsulate`. It first checks the signature of Bob, then opens the capsule: Alice
  *    gets the same secret.
  *
- * Each signature is checked with the Falcon key that the account stores (`get_public_key`): any
+ * Each signature is checked with the Falcon-512 or SLH-DSA key that the account stores
+ * (`get_public_key`): any
  * other account is refused. A wallet only signs the two messages, with `signMessage`.
  *
  * ```typescript
