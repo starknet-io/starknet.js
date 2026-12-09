@@ -34,7 +34,11 @@ export default async (): Promise<Config> => {
     // instead of being ignored like the rest of node_modules.
     transformIgnorePatterns: ['node_modules/(?!(@noble|@scure)/)'],
     // `src/ledger` imports the package by its name. That name must load the sources, so a test
-    // gets the same classes as its `../src` imports and `instanceof` stays true.
-    moduleNameMapper: { '^starknet$': '<rootDir>/src/index.ts' },
+    // gets the same classes as its `../src` imports and `instanceof` stays true. The same for
+    // `starknet/slh-dsa`, which `src/falcon` imports.
+    moduleNameMapper: {
+      '^starknet$': '<rootDir>/src/index.ts',
+      '^starknet/slh-dsa$': '<rootDir>/src/slh-dsa/index.ts',
+    },
   };
 };

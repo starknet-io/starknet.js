@@ -74,4 +74,13 @@ describe('src/slh-dsa boundaries', () => {
     });
     expect(violations).toEqual([]);
   });
+
+  test('no import of another entry point: starknet/falcon imports starknet/slh-dsa, so the reverse would make a loop', () => {
+    const violations = slhDsaFiles.flatMap((file) =>
+      importSpecifiers(readFileSync(file, 'utf8'))
+        .filter((specifier) => specifier.startsWith('starknet/'))
+        .map((specifier) => `${relative(file)}: import '${specifier}'`)
+    );
+    expect(violations).toEqual([]);
+  });
 });
