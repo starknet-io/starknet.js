@@ -12,9 +12,12 @@ import {
 // Not exported by starknet/falcon: reached through its module.
 import { hashBytes } from '../../../src/falcon/mlkem/utils/bytes';
 // SLH-DSA keys A and B, and an exchange between two SLH-DSA accounts, signed once by these keys: a
-// SLH-DSA signature takes about 10 s, so the tests only check stored ones.
+// SLH-DSA signature takes about 10 s, so the tests only check stored ones. Also the ML-KEM key of
+// Dave, signed by Frank, whose account has the accountType 'blake2s-tagged'.
 import slhDsaKeys from '../../../__mocks__/slhDsa/blake2sTestData.json';
 import slhDsaExchange from '../../../__mocks__/slhDsa/mlkemTestData.json';
+import taggedKeys from '../../../__mocks__/slhDsa/blake2sTaggedTestData.json';
+import taggedExchange from '../../../__mocks__/slhDsa/mlkemTaggedTestData.json';
 
 const CHAIN_ID = constants.StarknetChainId.SN_SEPOLIA;
 
@@ -62,6 +65,8 @@ const answers: Record<string, string[]> = {
   // Dave and Erin have SLH-DSA accounts: 2, then PK.seed and PK.root.
   [slhDsaExchange.dave]: ['0x2', ...slhDsaKeys.packedPublicKeyA],
   [slhDsaExchange.erin]: ['0x2', ...slhDsaKeys.packedPublicKeyB],
+  // Frank has an SLH-DSA account of accountType 'blake2s-tagged': same answer, another scheme.
+  [taggedExchange.frank]: ['0x2', ...taggedKeys.packedPublicKeyA],
   // 3 felts that start with 2, but not an SLH-DSA key: a felt is not below 2^128.
   [NOT_SLH_DSA_ACCOUNT]: ['0x2', `0x${'f'.repeat(40)}`, '0x1'],
 };
@@ -417,6 +422,42 @@ describe('mlkem with SLH-DSA accounts', () => {
     // The error of starknet/slh-dsa stays available, in `cause`.
     expect(((error as Error).cause as Error).message).toBe(
       'SLH-DSA: public key[0] is not below 2^128'
+    );
+  });
+});
+
+describe("mlkem with an SLH-DSA account of accountType 'blake2s-tagged'", () => {
+  const { dave } = slhDsaExchange;
+  const { frank } = taggedExchange;
+  /** The key of Dave, signed by Frank instead: his account checks 'blake2s-tagged' signatures. */
+  const frankSignedKey: MlKemSignedKey = {
+    keyOwnerAddress: frank,
+    publicKey: encode.hexStringToUint8Array(slhDsaExchange.publicKey),
+    validUntil: slhDsaExchange.validUntil,
+    signature: taggedExchange.keySignature,
+  };
+
+  test('a Falcon-512 account and a blake2s-tagged account get the same secret', async () => {
+    // Bob (Falcon-512) makes a capsule for the key that Frank signed: 'blake2s' refuses the
+    // signature of Frank, then 'blake2s-tagged' accepts it.
+    const bobSide = await mlkem.encapsulate(provider, frankSignedKey, BOB);
+    const signature = await bobSigner.signMessage(bobSide.typedData, BOB);
+    const signedCapsule: MlKemSignedCapsule = {
+      senderAddress: BOB,
+      capsule: bobSide.capsule,
+      timestamp: bobSide.timestamp,
+      signature,
+    };
+    const seed = encode.hexStringToUint8Array(slhDsaExchange.seed);
+    const frankSecret = await mlkem.decapsulate(provider, signedCapsule, frank, seed);
+    expect(frankSecret).toEqual(bobSide.sharedSecret);
+  });
+
+  test('refuses the signature of Frank for an account that stores another key', async () => {
+    // Dave stores key A of accountType 'blake2s': neither type accepts the signature for him.
+    const wrongOwner = { ...frankSignedKey, keyOwnerAddress: dave };
+    await expect(mlkem.encapsulate(provider, wrongOwner, BOB)).rejects.toThrow(
+      'ML-KEM: the signature of the account 0xda4e is not valid.'
     );
   });
 });

@@ -30,10 +30,19 @@ function assertV3(details: starknet.InvocationsDetailsWithNonce): void {
  * (see `SlhDsaAccountType`).
  * - `'blake2s'`: the account `SlhDsaBlake2sAccountUpgradeable`. SLH-DSA-128s, built as the SHA2
  *   instantiation of FIPS 205 (category 1), with BLAKE2s in place of SHA-256 and the full 32-byte
- *   ADRS. It does not conform to FIPS 205. A signature is 491 felts.
+ *   ADRS. It does not conform to FIPS 205. A signature is 491 felts. Each signature uses a new random
+ *   value, as FIPS 205 recommends.
+ * - `'blake2s-tagged'`: the account `SlhBlake2s128sAccountUpgradeable`. SLH-DSA-128s, built as the
+ *   SHAKE instantiation of FIPS 205 (category 1), with a tagged BLAKE2s-256 for each hash function
+ *   and a 20-byte ADRS. It does not conform to FIPS 205. A signature is 491 felts. The messages are
+ *   signed with the context `STARKNET/ACCOUNT-SIGNATURE/v0`, and signing is deterministic: the same
+ *   key and hash always give the same signature. A key of another signer of this scheme, kept as a
+ *   48-byte seed (SK.seed, SK.prf, PK.seed), gives the secret key: the seed, then PK.root (the last
+ *   16 bytes of its public key).
  *
- * Signing is slow: about 10 s per signature in JavaScript (Intel Core i5-10300H, Node.js 26), and
- * it blocks the thread. In a browser, sign in a Web Worker.
+ * Signing is slow: several seconds per signature in JavaScript (about 10 s with `'blake2s'`, on an
+ * Intel Core i5-10300H with Node.js 26), and it blocks the thread. In a browser, sign in a Web
+ * Worker.
  *
  * Fees: the on-chain verification costs much more L2 gas than an ECDSA one. By default, the fee
  * estimates of `Account` skip the validation of the signature (`skipValidate: true`), so they leave
@@ -41,9 +50,9 @@ function assertV3(details: starknet.InvocationsDetailsWithNonce): void {
  * signed twice: for the estimate, then for the sending), or give the `resourceBounds` yourself.
  *
  * Status:
- * - The account contract is not audited.
+ * - The account contracts are not audited.
  * - The SLH-DSA code is a copy of `@noble/post-quantum` 0.7.1, with the BLAKE2s variant added to it.
- * - Each signature uses a new random value, as FIPS 205 recommends.
+ *   The hash functions of `'blake2s-tagged'` are written in starknet.js (`taggedBlake2s.ts`).
  * - Only V3 transactions are supported.
  */
 export class SlhDsaSigner implements starknet.SignerInterface {
@@ -126,7 +135,7 @@ export class SlhDsaSigner implements starknet.SignerInterface {
    * @example
    * ```typescript
    * const result = await mySigner.signMessage(myTypedData, accountAddress);
-   * // result = ['0x…', …] (491 felts, a new random value at each call)
+   * // result = ['0x…', …] (491 felts)
    * ```
    */
   public async signMessage(
