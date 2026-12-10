@@ -18,11 +18,14 @@ https://github.com/paulmillr/noble-post-quantum/pull/55.
 namespace). So all the noble code of this entry point comes from one source, and ML-KEM reuses `_crystals.ts` and
 `utils.ts`. It moves to the npm package together with Falcon.
 
-`slh-dsa.ts` (SLH-DSA, FIPS 205) is copied for `starknet/slh-dsa`. Its account contract verifies SLH-DSA-128s
-signatures built as the SHA2 instantiation of FIPS 205 (category 1), with BLAKE2s in place of SHA-256 and the full
-32-byte ADRS. noble 0.7.1 builds its SHA2 variants with an internal factory, `genSha(h0, h1)`, that takes the hash
-function as a parameter, but does not export it. So the copy adds the BLAKE2s variant next to the SHA2 ones. This
-variant does not conform to FIPS 205: it is not proposed upstream.
+`slh-dsa.ts` (SLH-DSA, FIPS 205) is copied for `starknet/slh-dsa`. The account type `'blake2s'` verifies
+SLH-DSA-128s signatures built as the SHA2 instantiation of FIPS 205 (category 1), with BLAKE2s in place of SHA-256
+and the full 32-byte ADRS. noble 0.7.1 builds its SHA2 variants with an internal factory, `genSha(h0, h1)`, that
+takes the hash function as a parameter, but does not export it. So the copy adds the BLAKE2s variant next to the
+SHA2 ones. The account type `'blake2s-tagged'` uses another variant, built as the SHAKE instantiation of FIPS 205,
+with a tagged BLAKE2s-256 for each hash function and a 20-byte ADRS. Its hash functions are written in
+`src/slh-dsa/taggedBlake2s.ts`, outside the copy: the copy only exports `gen`, the internal function that builds an
+SLH-DSA from a set of hash functions. These two variants do not conform to FIPS 205: they are not proposed upstream.
 
 ## Changes (nothing else is modified)
 
@@ -43,14 +46,19 @@ variant does not conform to FIPS 205: it is not proposed upstream.
    `slh_dsa_blake2s_128s = gen(PARAMS['128s'], BLAKE2S_SIMPLE)`. With it, an import of `blake2s` from
    `@noble/hashes/blake2.js`, and `typeof blake2s` added to the type `ShaType`. The other SLH-DSA variants do not
    change.
+6. In `slh-dsa.ts`, `export` added before `function gen`, the internal factory that builds an SLH-DSA from its
+   parameters and its hash functions. `src/slh-dsa/taggedBlake2s.ts` calls it for the account type
+   `'blake2s-tagged'`. The function itself does not change.
 
-`ml-kem.ts` has changes 1 and 2 only. `slh-dsa.ts` has changes 1, 2 and 5.
+`ml-kem.ts` has changes 1 and 2 only. `slh-dsa.ts` has changes 1, 2, 5 and 6.
 
 ## When this copy goes away
 
 When noble publishes an equivalent API, `starknet/falcon` switches to the npm package, and `falcon.ts`, `ml-kem.ts`
 and `_crystals.ts` are deleted from this folder. The steps are listed in the JSDoc of `src/falcon/engine/engine.ts`.
-`slh-dsa.ts`, `utils.ts` and `LICENSE` stay: noble has no reason to publish the BLAKE2s variant.
+`slh-dsa.ts`, `utils.ts` and `LICENSE` stay: noble has no reason to publish the BLAKE2s variant of change 5.
+`src/slh-dsa/taggedBlake2s.ts` needs only `gen` (change 6): if noble exports this factory one day, the file can use
+it without other changes.
 
 ## Diff against upstream
 
@@ -277,6 +285,15 @@ and `_crystals.ts` are deleted from this folder. The steps are listed in the JSD
  
  // Keys the internal SLH-DSA surface accepts. `context` is deliberately absent: the public
  // wrappers consume it when they format M' and must not forward it, because a key that is
+@@ -227,7 +229,7 @@
+  * and `getPublicKey(secretKey)` only extracts the embedded public key
+  * instead of recomputing `PK.root`.
+  */
+-function gen(opts: SphincsOpts, hashOpts_: TArg<InternalSphincsHashOpts>): TRet<SphincsSigner> {
++export function gen(opts: SphincsOpts, hashOpts_: TArg<InternalSphincsHashOpts>): TRet<SphincsSigner> {
+   const hashOpts = hashOpts_ as InternalSphincsHashOpts;
+   const { N, W, H, D, K, A, securityLevel: securityLevel } = opts;
+   const getContext = hashOpts.getContext(opts);
 @@ -888,7 +890,7 @@
  export const slh_dsa_shake_256s: TRet<SphincsSigner> = /* @__PURE__ */ (() =>
    gen(PARAMS['256s'], SHAKE_SIMPLE))();
@@ -320,6 +337,6 @@ Checked by `__tests__/utils/thirdParty/vendor.test.ts`. Regenerate this section 
 ab0046303859b97176511aef7986295c10885380fbe1bf39f789183350b08ce7  _crystals.ts
 56b7fba7b1ddabb87d7f48ad19cc712f9b5c1587938c468e5e40bd0aefc31759  falcon.ts
 ba2ae6566f9b74a2b0f041ae24d1fd031686607edda5500f91e64d186b022580  ml-kem.ts
-a6127a183d4b3ef2dfa719cbe3a4ce4c88223f00a96234c6b7da0314c6ace50b  slh-dsa.ts
+7716bd56867c8f376ee5d75c2177b9363e3e423573a53df8a1194fc33a75228a  slh-dsa.ts
 d72471fb94efbe5fb4ce2b54a51874d7d5878e28167382be16b309d3be29cd96  utils.ts
 ```

@@ -113,9 +113,15 @@ describe('UNIT TEST: ReconnectingWsTransport', () => {
     const transport = opened(mock);
     const order: string[] = [];
 
+    // The hook ends only when the test calls `releaseHook()`. A timer would race with the test's
+    // own `wait()` when the machine is busy.
+    let releaseHook = () => {};
+    const hookGate = new Promise<void>((resolve) => {
+      releaseHook = resolve;
+    });
     transport.onReconnected(async () => {
       order.push('hook');
-      await wait(10);
+      await hookGate;
     });
 
     mock.last.closeRemote();
@@ -127,7 +133,8 @@ describe('UNIT TEST: ReconnectingWsTransport', () => {
     expect(order).toEqual(['hook']);
     expect(mock.last.sentBodies).toHaveLength(0);
 
-    await wait(20);
+    releaseHook();
+    await wait(5);
     expect(mock.last.sentBodies).toHaveLength(1);
     answerLast(mock, '0xchain');
     await expect(pending).resolves.toMatchObject({ result: '0xchain' });

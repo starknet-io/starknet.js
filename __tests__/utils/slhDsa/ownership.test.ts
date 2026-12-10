@@ -1,6 +1,7 @@
 import { CairoBytes31 } from '../../../src';
 import { ownershipAcceptanceHash } from '../../../src/slh-dsa/ownership';
 import testData from '../../../__mocks__/slhDsa/blake2sTestData.json';
+import taggedData from '../../../__mocks__/slhDsa/blake2sTaggedTestData.json';
 
 describe('ownershipAcceptanceHash of the SLH-DSA account', () => {
   test("gives the value of OpenZeppelin's reference data for a migration (no current key)", () => {
@@ -9,6 +10,18 @@ describe('ownershipAcceptanceHash of the SLH-DSA account', () => {
     const address = CairoBytes31.fromText('FALCON_MIGRATION').toBigInt();
     expect(ownershipAcceptanceHash(address, [])).toBe(
       '0x4cd1d8e37687d438b941364f25ae8c1d3198903239a23dd49add4f3c250a61b'
+    );
+  });
+
+  test('gives the value of the reference data of SlhBlake2s128sAccountUpgradeable for a key change', () => {
+    expect(ownershipAcceptanceHash(taggedData.accountAddress, taggedData.packedPublicKeyA)).toBe(
+      taggedData.acceptHashAToB
+    );
+  });
+
+  test('gives the value of the reference data of SlhBlake2s128sAccountUpgradeable for a migration', () => {
+    expect(ownershipAcceptanceHash(taggedData.migrationAddress, [])).toBe(
+      taggedData.acceptHashMigration
     );
   });
 

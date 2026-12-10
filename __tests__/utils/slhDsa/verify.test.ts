@@ -1,7 +1,9 @@
 import { slhDsa } from '../../../src/slh-dsa';
 import testData from '../../../__mocks__/slhDsa/blake2sTestData.json';
+import taggedData from '../../../__mocks__/slhDsa/blake2sTaggedTestData.json';
 
 const options = { accountType: 'blake2s' } as const;
+const taggedOptions = { accountType: 'blake2s-tagged' } as const;
 const { msgHash, signatureA, packedPublicKeyA } = testData;
 
 describe('slhDsa.verify: a valid signature', () => {
@@ -52,5 +54,57 @@ describe('slhDsa.verify: a mistake of the caller throws', () => {
     expect(() => slhDsa.verify(signatureA, msgHash, packedPublicKeyA)).toThrow(
       'SLH-DSA: options with an accountType are required'
     );
+  });
+});
+
+describe('slhDsa.verify, accountType blake2s-tagged: signatures of the reference signer', () => {
+  test('accepts the signature of key A', () => {
+    expect(
+      slhDsa.verify(
+        taggedData.signatureA,
+        taggedData.msgHash,
+        taggedData.packedPublicKeyA,
+        taggedOptions
+      )
+    ).toBe(true);
+  });
+
+  test('accepts the acceptance signed by key B', () => {
+    expect(
+      slhDsa.verify(
+        taggedData.acceptanceB,
+        taggedData.acceptHashAToB,
+        taggedData.packedPublicKeyB,
+        taggedOptions
+      )
+    ).toBe(true);
+  });
+
+  test('refuses the signature of key A for another hash', () => {
+    const otherHash = BigInt(taggedData.msgHash) + 1n;
+    expect(
+      slhDsa.verify(taggedData.signatureA, otherHash, taggedData.packedPublicKeyA, taggedOptions)
+    ).toBe(false);
+  });
+
+  test('refuses a signature of the same hash made with another context', () => {
+    expect(
+      slhDsa.verify(
+        taggedData.signatureOtherContextA,
+        taggedData.msgHash,
+        taggedData.packedPublicKeyA,
+        taggedOptions
+      )
+    ).toBe(false);
+  });
+
+  test('refuses a signature of accountType blake2s', () => {
+    expect(slhDsa.verify(signatureA, msgHash, packedPublicKeyA, taggedOptions)).toBe(false);
+  });
+
+  test('accountType blake2s refuses a signature of accountType blake2s-tagged', () => {
+    expect(
+      slhDsa.verify(taggedData.signatureA, taggedData.msgHash, taggedData.packedPublicKeyA, options)
+    ).toBe(false);
   });
 });

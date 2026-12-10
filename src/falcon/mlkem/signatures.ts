@@ -18,7 +18,9 @@ const ACCEPTED_ACCOUNTS =
  * The function reads the public key that the account stores (`get_public_key`). Then it checks
  * the signature with this key, off-chain. The answer of `get_public_key` tells the scheme:
  * - `2`, then 2 felts: an SLH-DSA account. Its signature is checked by `starknet/slh-dsa`, with
- *   the account type `'blake2s'`, the only SLH-DSA account type today.
+ *   the account type `'blake2s'`, then `'blake2s-tagged'`: both types store their key in the same
+ *   way, and their signatures have the same length. The signature is valid when one of the two
+ *   types accepts it. This is safe: each check uses the key that the account stores.
  * - `29`, then 29 felts: a Falcon-512 account, `'poseidon'` or one of the two accounts of
  *   OpenZeppelin. The length of the signature tells its layout.
  *
@@ -61,12 +63,14 @@ export async function checkSignature(
       { cause: error }
     );
   }
-  // An SLH-DSA account answers 2, then PK.seed and PK.root.
+  // An SLH-DSA account answers 2, then PK.seed and PK.root, whatever its account type.
   if (answer.length === SLH_DSA_KEY_FELTS + 1 && BigInt(answer[0]) === BigInt(SLH_DSA_KEY_FELTS)) {
-    const options = { accountType: 'blake2s' } as const;
+    const key = answer.slice(1);
     let isValid = false;
     try {
-      isValid = slhDsa.verifyMessage(typedData, signature, answer.slice(1), address, options);
+      isValid =
+        slhDsa.verifyMessage(typedData, signature, key, address, { accountType: 'blake2s' }) ||
+        slhDsa.verifyMessage(typedData, signature, key, address, { accountType: 'blake2s-tagged' });
     } catch (error) {
       // For example, a key felt not below 2^128: another contract that also answers 3 felts.
       throw new Error(`ML-KEM: the signature of the account ${address} is not valid.`, {

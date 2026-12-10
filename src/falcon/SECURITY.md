@@ -76,7 +76,8 @@ What is covered:
   check each signature off-chain, with the key that the account stores (`get_public_key`), read
   again at each call. The answer tells the scheme: `29`, then 29 felts, for a Falcon-512 account
   (`'poseidon'` or OpenZeppelin); `2`, then 2 felts, for an SLH-DSA account, checked by
-  `starknet/slh-dsa`. Alice and Bob may use different schemes. A Stark account (one felt), an
+  `starknet/slh-dsa` with its account types `'blake2s'`, then `'blake2s-tagged'` (valid when one of
+  them accepts it). Alice and Bob may use different schemes. A Stark account (one felt), an
   S2morrow account (no `get_public_key`) or an address without an account is refused. A missing
   signature is refused too.
 - **Each signature covers the whole exchange.** The signature of Bob covers the address of Alice,
