@@ -1,3 +1,9 @@
+# [11.14.0](https://github.com/starknet-io/starknet.js/compare/v11.13.0...v11.14.0) (2026-12-10)
+
+### Features
+
+- **slh-dsa:** add the accountType 'blake2s-tagged' for SlhBlake2s128sAccountUpgradeable ([c46444d](https://github.com/starknet-io/starknet.js/commit/c46444d3938113accea955ebe8bc998d415200f2))
+
 # [11.13.0](https://github.com/starknet-io/starknet.js/compare/v11.12.0...v11.13.0) (2026-12-09)
 
 ### Features
