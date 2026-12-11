@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 660" width="800" height="660" role="img" aria-labelledby="title desc">
-  <title id="title">Sharing a secret between two Falcon accounts</title>
-  <desc id="desc">Sequence of the ML-KEM key exchange, then of an encrypted message. 1: Alice creates an ML-KEM key, signs it with her Falcon account, and sends to Bob the ML-KEM public key, its end of validity and her signature. 2: Bob reads the Falcon key of Alice on Starknet, checks her signature, gets the secret and a capsule with encapsulate, signs the capsule, and sends to Alice the capsule, a timestamp and his signature. 3: Alice reads the Falcon key of Bob on Starknet, checks his signature, and gets the same secret with decapsulate. Both have the same secret of 32 bytes, which is never sent. 4: Alice encrypts a text with AES-256-GCM, and sends the nonce and the encrypted text to Bob. 5: Bob decrypts the text with the secret. Blue arrows are sent off-chain, by any channel. Gray arrows are read on Starknet, with no transaction and no fee.</desc>
+  <title id="title">Sharing a secret between two post-quantum accounts</title>
+  <desc id="desc">Sequence of the ML-KEM key exchange, then of an encrypted message. 1: Alice creates an ML-KEM key, signs it with her post-quantum account, and sends to Bob the ML-KEM public key, its end of validity and her signature. 2: Bob reads the public key of Alice on Starknet, checks her signature, gets the secret and a capsule with encapsulate, signs the capsule, and sends to Alice the capsule, a timestamp and his signature. 3: Alice reads the public key of Bob on Starknet, checks his signature, and gets the same secret with decapsulate. Both have the same secret of 32 bytes, which is never sent. 4: Alice encrypts a text with AES-256-GCM, and sends the nonce and the encrypted text to Bob. 5: Bob decrypts the text with the secret. Blue arrows are sent off-chain, by any channel. Gray arrows are read on Starknet, with no transaction and no fee.</desc>
   <style>
     .surface { fill: #fcfcfb; stroke: rgba(11, 11, 11, 0.1); }
     .halo { paint-order: stroke; stroke: #fcfcfb; stroke-width: 6px; stroke-linejoin: round; }
@@ -51,21 +51,21 @@
 
   <rect class="surface" x="0.5" y="0.5" width="799" height="659" rx="12" stroke-width="1" />
 
-  <text class="title ink1" x="24" y="36">Sharing a secret between two Falcon accounts</text>
+  <text class="title ink1" x="24" y="36">Sharing a secret between two post-quantum accounts</text>
   <text class="subtitle ink2" x="24" y="58">ML-KEM-768, then AES-256-GCM · the secret itself is never sent</text>
 
   <!-- Columns: Alice at x = 180, Starknet at x = 420, Bob at x = 640. -->
   <rect class="headbox headbox-person" x="100" y="78" width="160" height="46" rx="8" />
   <text class="head ink1" x="180" y="97" text-anchor="middle">Alice</text>
-  <text class="headsub ink2" x="180" y="115" text-anchor="middle">dapp + Falcon account</text>
+  <text class="headsub ink2" x="180" y="115" text-anchor="middle">dapp + PQ account</text>
 
   <rect class="headbox headbox-chain" x="320" y="78" width="200" height="46" rx="8" />
   <text class="head ink1" x="420" y="97" text-anchor="middle">Starknet</text>
-  <text class="headsub ink2" x="420" y="115" text-anchor="middle">Falcon keys (get_public_key)</text>
+  <text class="headsub ink2" x="420" y="115" text-anchor="middle">public keys (get_public_key)</text>
 
   <rect class="headbox headbox-person" x="560" y="78" width="160" height="46" rx="8" />
   <text class="head ink1" x="640" y="97" text-anchor="middle">Bob</text>
-  <text class="headsub ink2" x="640" y="115" text-anchor="middle">dapp + Falcon account</text>
+  <text class="headsub ink2" x="640" y="115" text-anchor="middle">dapp + PQ account</text>
 
   <line class="lifeline" x1="180" y1="124" x2="180" y2="600" />
   <line class="lifeline" x1="420" y1="124" x2="420" y2="600" />
@@ -80,11 +80,11 @@
   <line class="flow" x1="180" y1="210" x2="638" y2="210" marker-end="url(#arrow-flow)" />
   <text class="label ink1 halo" x="410" y="202" text-anchor="middle">ML-KEM public key + validUntil + signature</text>
 
-  <!-- Step 2: Bob reads the Falcon key of Alice, checks, encapsulates, signs the capsule, sends it. -->
+  <!-- Step 2: Bob reads the public key of Alice, checks, encapsulates, signs the capsule, sends it. -->
   <circle class="accent" cx="26" cy="240" r="11" />
   <text class="num stepnum" x="26" y="244" text-anchor="middle">2</text>
   <line class="read" x1="420" y1="240" x2="638" y2="240" marker-end="url(#arrow-read)" />
-  <text class="label ink2 halo" x="530" y="232" text-anchor="middle">Falcon key of Alice</text>
+  <text class="label ink2 halo" x="530" y="232" text-anchor="middle">public key of Alice</text>
   <rect class="notebox" x="525" y="256" width="230" height="59" rx="6" />
   <text class="note ink1" x="640" y="273" text-anchor="middle">checks the signature of Alice</text>
   <text class="note ink1" x="640" y="290" text-anchor="middle">encapsulate: secret + capsule</text>
@@ -92,11 +92,11 @@
   <line class="flow" x1="640" y1="344" x2="182" y2="344" marker-end="url(#arrow-flow)" />
   <text class="label ink1 halo" x="410" y="336" text-anchor="middle">capsule + timestamp + signature</text>
 
-  <!-- Step 3: Alice reads the Falcon key of Bob, checks, decapsulates. -->
+  <!-- Step 3: Alice reads the public key of Bob, checks, decapsulates. -->
   <circle class="accent" cx="26" cy="374" r="11" />
   <text class="num stepnum" x="26" y="378" text-anchor="middle">3</text>
   <line class="read" x1="420" y1="374" x2="182" y2="374" marker-end="url(#arrow-read)" />
-  <text class="label ink2 halo" x="300" y="366" text-anchor="middle">Falcon key of Bob</text>
+  <text class="label ink2 halo" x="300" y="366" text-anchor="middle">public key of Bob</text>
   <rect class="notebox" x="65" y="390" width="230" height="42" rx="6" />
   <text class="note ink1" x="180" y="407" text-anchor="middle">checks the signature of Bob</text>
   <text class="note ink1" x="180" y="424" text-anchor="middle">decapsulate: the same secret</text>

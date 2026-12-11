@@ -194,9 +194,9 @@ const readSkillVersion = (): string => {
 const skillVersion = readSkillVersion();
 
 /*
- * TypeDoc options shared by the API instances below. `starknet/ledger` and `starknet/falcon` have
- * their own instance: another entry point in the main one would move every API page under
- * `API/index/`.
+ * TypeDoc options shared by the API instances below. `starknet/ledger`, `starknet/falcon` and
+ * `starknet/slh-dsa` have their own instance: another entry point in the main one would move every
+ * API page under `API/index/`.
  */
 const typedocSharedOptions = {
   tsconfig: '../tsconfig.json',
@@ -474,6 +474,18 @@ const config: Config = {
         out: 'docs/API/falcon',
         name: 'starknet/falcon',
         // The index page shows the module comment of `src/falcon/index.ts`: no readme.
+        readme: 'none',
+      },
+    ],
+    [
+      'docusaurus-plugin-typedoc',
+      {
+        ...typedocSharedOptions,
+        id: 'slh-dsa',
+        entryPoints: ['../src/slh-dsa/index.ts'],
+        out: 'docs/API/slh-dsa',
+        name: 'starknet/slh-dsa',
+        // The index page shows the module comment of `src/slh-dsa/index.ts`: no readme.
         readme: 'none',
       },
     ],

@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Roboto, Ubuntu, Helvetica, Arial, sans-serif">
+  <title id="t">Post-quantum Starknet accounts for daily use: comparison table (December 2026)</title>
+  <desc id="d">Ranked list. Time to sign one transaction, L2 gas of a token transfer on Sepolia, gas compared with ECDSA, fee, useful functions, and what is missing.
+1. Falcon-512/Poseidon: 16 ms; 13.9 M gas; about x10; 0.28 STRK; all functions; not hash-only.
+2. Falcon-512/SHAKE-256 (hint), OpenZeppelin: 9.6 ms; 30.8 to 33.5 M gas; about x24; 0.63 to 0.69 STRK; all functions; not hash-only.
+3. Falcon-512/SHAKE-256 (direct), OpenZeppelin: 9.1 ms; 42.9 to 45.5 M gas; about x32; 0.88 to 0.93 STRK; all functions; not hash-only, more gas for no gain.
+4. SLH-DSA-128s/BLAKE2s-tagged: 5.8 s; 25.9 to 27.8 M gas; about x20; 0.58 to 0.80 STRK; all functions; slow signing, about 12 s per transaction.
+5. SLH-DSA-128s/BLAKE2s: 9.4 s; 25.8 to 27.0 M gas; about x19; 0.52 to 0.56 STRK; all functions; slow signing, about 19 s per transaction.
+6. Falcon-512/Poseidon (S2morrow): 16 ms; 12.4 M gas; about x9; 0.25 STRK; 2 of 6 functions; no key change, no upgrade.
+7. ECDSA/Stark curve, the reference: 4.9 ms; 1.37 M gas; x1; 0.028 STRK; all functions; broken by a quantum computer.</desc>
+  <style>
+    .bg { fill: #fcfcfb; }
+    .band { fill: #f3f2ee; }
+    .grid { stroke: #e1e0da; stroke-width: 1; }
+    .ink { fill: #0b0b0b; }
+    .ink2 { fill: #52514e; }
+    .muted { fill: #6e6c65; }
+    .lattice { fill: #257de0; }
+    .hash { fill: #00b894; }
+    .curve { fill: #898781; }
+    .bar { fill: #6a4ce2; }
+    .barref { fill: #a9a79f; }
+    .good { fill: #0aac23; }
+    .warn { fill: #fbb315; }
+    .serious { fill: #f18a59; }
+    .critical { fill: #dc3c3d; }
+    .info { fill: #898781; }
+    .onicon { fill: #ffffff; font-weight: 700; }
+    .onwarn { fill: #0b0b0b; font-weight: 700; }
+    .title { font-size: 42px; font-weight: 700; }
+    .sub { font-size: 22px; }
+    .head { font-size: 18px; font-weight: 700; letter-spacing: 0.06em; }
+    .group { font-size: 25px; font-weight: 700; letter-spacing: 0.06em; }
+    .name { font-size: 28px; font-weight: 700; }
+    .small { font-size: 20px; }
+    .val { font-size: 30px; font-weight: 600; }
+    .mult { font-size: 26px; font-weight: 700; }
+    .fee { font-size: 24px; }
+    .foot { font-size: 18px; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #191919; }
+      .band { fill: #232323; }
+      .grid { stroke: #37373a; }
+      .ink { fill: #efefef; }
+      .ink2 { fill: #c3c2b7; }
+      .muted { fill: #a5a5a5; }
+      .lattice { fill: #338ced; }
+      .hash { fill: #00a888; }
+      .bar { fill: #9887ef; }
+      .barref { fill: #5c5b57; }
+    }
+  </style>
+  <rect class="bg" x="0" y="0" width="1600" height="900"/>
+
+  <text class="ink title" x="36" y="56">Which post-quantum Starknet account for daily use?</text>
+  <text class="ink2 sub" x="36" y="92">Six quantum-resistant accounts, and today's ECDSA as a reference · starknet.js 11.14.0 · December 2026</text>
+
+  <g class="muted head">
+    <text x="60" y="130" text-anchor="middle">#</text>
+    <text x="96" y="130">ACCOUNT (SIGNATURE/HASH)</text>
+    <text x="625" y="130">SIGNING</text>
+    <text x="755" y="130">TRANSFER GAS (vs ECDSA)</text>
+    <text x="1065" y="130">FEE (STRK)</text>
+    <text x="1188" y="130">FUNCTIONS</text>
+    <text x="1326" y="130">WHAT IT MISSES</text>
+  </g>
+  <line class="grid" x1="32" y1="142" x2="1568" y2="142"/>
+
+  <!-- Group: usable every day -->
+  <text class="good group" x="36" y="173">USABLE EVERY DAY</text>
+
+  <!-- 1 -->
+  <rect class="band" x="28" y="182" width="1544" height="76" rx="8"/>
+  <circle class="good" cx="60" cy="220" r="21"/>
+  <text class="onicon" x="60" y="228" font-size="22" text-anchor="middle">1</text>
+  <text class="ink name" x="96" y="216">Falcon-512/Poseidon</text>
+  <circle class="lattice" cx="104" cy="239" r="7"/>
+  <text class="ink2 small" x="118" y="246">Lattice · Poseidon hash-to-point (not standard)</text>
+  <text class="ink val" x="625" y="230">16 ms</text>
+  <path class="bar" d="M755 194 h59 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-59 z"/>
+  <text class="ink mult" x="830" y="212">≈ ×10</text>
+  <text class="muted small" x="755" y="245">13.9 M L2 gas</text>
+  <text class="ink fee" x="1065" y="229">0.28</text>
+  <circle class="good" cx="1202" cy="220" r="13"/>
+  <path d="M1195 220 l5 5 l9 -9" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <text class="ink small" x="1223" y="227">all 6</text>
+  <circle class="info" cx="1338" cy="220" r="12"/>
+  <text class="onicon" x="1338" y="226" font-size="17" text-anchor="middle">i</text>
+  <text class="ink2 small" x="1360" y="214">Not hash-only</text>
+  <text class="muted small" x="1360" y="240">(lattice-based)</text>
+
+  <!-- 2 -->
+  <circle class="good" cx="60" cy="300" r="21"/>
+  <text class="onicon" x="60" y="308" font-size="22" text-anchor="middle">2</text>
+  <text class="ink name" x="96" y="296">Falcon-512/SHAKE-256 (hint)</text>
+  <circle class="lattice" cx="104" cy="319" r="7"/>
+  <text class="ink2 small" x="118" y="326">Lattice · OpenZeppelin · Falcon of NIST round 3</text>
+  <text class="ink val" x="625" y="310">9.6 ms</text>
+  <path class="bar" d="M755 274 h146 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-146 z"/>
+  <text class="ink mult" x="917" y="292">≈ ×24</text>
+  <text class="muted small" x="755" y="325">30.8–33.5 M L2 gas</text>
+  <text class="ink fee" x="1065" y="309">0.63–0.69</text>
+  <circle class="good" cx="1202" cy="300" r="13"/>
+  <path d="M1195 300 l5 5 l9 -9" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <text class="ink small" x="1223" y="307">all 6</text>
+  <circle class="info" cx="1338" cy="300" r="12"/>
+  <text class="onicon" x="1338" y="306" font-size="17" text-anchor="middle">i</text>
+  <text class="ink2 small" x="1360" y="294">Not hash-only</text>
+  <text class="muted small" x="1360" y="320">(lattice-based)</text>
+
+  <!-- 3 -->
+  <rect class="band" x="28" y="342" width="1544" height="76" rx="8"/>
+  <circle class="good" cx="60" cy="380" r="21"/>
+  <text class="onicon" x="60" y="388" font-size="22" text-anchor="middle">3</text>
+  <text class="ink name" x="96" y="376">Falcon-512/SHAKE-256 (direct)</text>
+  <circle class="lattice" cx="104" cy="399" r="7"/>
+  <text class="ink2 small" x="118" y="406">Lattice · OpenZeppelin · same, without the hint</text>
+  <text class="ink val" x="625" y="390">9.1 ms</text>
+  <path class="bar" d="M755 354 h196 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-196 z"/>
+  <text class="ink mult" x="967" y="372">≈ ×32</text>
+  <text class="muted small" x="755" y="405">42.9–45.5 M L2 gas</text>
+  <text class="ink fee" x="1065" y="389">0.88–0.93</text>
+  <circle class="good" cx="1202" cy="380" r="13"/>
+  <path d="M1195 380 l5 5 l9 -9" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <text class="ink small" x="1223" y="387">all 6</text>
+  <circle class="info" cx="1338" cy="380" r="12"/>
+  <text class="onicon" x="1338" y="386" font-size="17" text-anchor="middle">i</text>
+  <text class="ink2 small" x="1360" y="374">Not hash-only,</text>
+  <text class="muted small" x="1360" y="400">gas for no gain</text>
+
+  <!-- Group: too slow -->
+  <text class="muted group" x="36" y="453">TOO SLOW FOR DAILY USE, BUT BUILT ON HASHES ONLY: A VAULT</text>
+
+  <!-- 4 -->
+  <rect class="band" x="28" y="462" width="1544" height="76" rx="8"/>
+  <circle class="info" cx="60" cy="500" r="21"/>
+  <text class="onicon" x="60" y="508" font-size="22" text-anchor="middle">4</text>
+  <text class="ink name" x="96" y="496">SLH-DSA-128s/BLAKE2s-tagged</text>
+  <circle class="hash" cx="104" cy="519" r="7"/>
+  <text class="ink2 small" x="118" y="526">Hash-only · FIPS 205 with a tagged BLAKE2s</text>
+  <text class="ink val" x="625" y="510">5.8 s</text>
+  <path class="bar" d="M755 474 h121 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-121 z"/>
+  <text class="ink mult" x="892" y="492">≈ ×20</text>
+  <text class="muted small" x="755" y="525">25.9–27.8 M L2 gas</text>
+  <text class="ink fee" x="1065" y="509">0.58–0.80</text>
+  <circle class="good" cx="1202" cy="500" r="13"/>
+  <path d="M1195 500 l5 5 l9 -9" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <text class="ink small" x="1223" y="507">all 6</text>
+  <path class="warn" d="M1338 487 l13 23 h-26 z"/>
+  <text class="onwarn" x="1338" y="507" font-size="15" text-anchor="middle">!</text>
+  <text class="ink2 small" x="1360" y="494">Slow: ≈ 12 s</text>
+  <text class="muted small" x="1360" y="520">per transaction</text>
+
+  <!-- 5 -->
+  <circle class="info" cx="60" cy="580" r="21"/>
+  <text class="onicon" x="60" y="588" font-size="22" text-anchor="middle">5</text>
+  <text class="ink name" x="96" y="576">SLH-DSA-128s/BLAKE2s</text>
+  <circle class="hash" cx="104" cy="599" r="7"/>
+  <text class="ink2 small" x="118" y="606">Hash-only · FIPS 205 with BLAKE2s</text>
+  <text class="ink val" x="625" y="590">9.4 s</text>
+  <path class="bar" d="M755 554 h115 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-115 z"/>
+  <text class="ink mult" x="886" y="572">≈ ×19</text>
+  <text class="muted small" x="755" y="605">25.8–27.0 M L2 gas</text>
+  <text class="ink fee" x="1065" y="589">0.52–0.56</text>
+  <circle class="good" cx="1202" cy="580" r="13"/>
+  <path d="M1195 580 l5 5 l9 -9" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <text class="ink small" x="1223" y="587">all 6</text>
+  <path class="warn" d="M1338 567 l13 23 h-26 z"/>
+  <text class="onwarn" x="1338" y="587" font-size="15" text-anchor="middle">!</text>
+  <text class="ink2 small" x="1360" y="574">Slow: ≈ 19 s</text>
+  <text class="muted small" x="1360" y="600">per transaction</text>
+
+  <!-- Group: missing a key property -->
+  <text class="critical group" x="36" y="653">MISSING A KEY PROPERTY</text>
+
+  <!-- 6 -->
+  <rect class="band" x="28" y="662" width="1544" height="76" rx="8"/>
+  <circle class="info" cx="60" cy="700" r="21"/>
+  <text class="onicon" x="60" y="708" font-size="22" text-anchor="middle">6</text>
+  <text class="ink name" x="96" y="696">Falcon-512/Poseidon (S2morrow)</text>
+  <circle class="lattice" cx="104" cy="719" r="7"/>
+  <text class="ink2 small" x="118" y="726">Lattice · research code, malleable signature</text>
+  <text class="ink val" x="625" y="710">16 ms</text>
+  <path class="bar" d="M755 674 h52 a4 4 0 0 1 4 4 v10 a4 4 0 0 1 -4 4 h-52 z"/>
+  <text class="ink mult" x="823" y="692">≈ ×9</text>
+  <text class="muted small" x="755" y="725">12.4 M L2 gas</text>
+  <text class="ink fee" x="1065" y="709">0.25</text>
+  <circle class="serious" cx="1202" cy="700" r="13"/>
+  <text class="onwarn" x="1202" y="706" font-size="18" text-anchor="middle">!</text>
+  <text class="ink small" x="1223" y="707">2 of 6</text>
+  <circle class="serious" cx="1338" cy="700" r="12"/>
+  <text class="onwarn" x="1338" y="706" font-size="17" text-anchor="middle">!</text>
+  <text class="ink2 small" x="1360" y="694">No key change,</text>
+  <text class="muted small" x="1360" y="720">no upgrade</text>
+
+  <!-- 7 -->
+  <circle class="critical" cx="60" cy="780" r="21"/>
+  <text class="onicon" x="60" y="788" font-size="22" text-anchor="middle">7</text>
+  <text class="ink name" x="96" y="776">ECDSA/Stark curve</text>
+  <circle class="curve" cx="104" cy="799" r="7"/>
+  <text class="ink2 small" x="118" y="806">Elliptic curve · today's accounts</text>
+  <text class="ink val" x="625" y="790">4.9 ms</text>
+  <rect class="barref" x="755" y="754" width="7" height="18" rx="2"/>
+  <text class="ink mult" x="776" y="772">×1</text>
+  <text class="muted small" x="755" y="805">1.37 M L2 gas</text>
+  <text class="ink fee" x="1065" y="789">0.028</text>
+  <circle class="good" cx="1202" cy="780" r="13"/>
+  <path d="M1195 780 l5 5 l9 -9" fill="none" stroke="#ffffff" stroke-width="3"/>
+  <text class="ink small" x="1223" y="787">all 6</text>
+  <circle class="critical" cx="1338" cy="780" r="12"/>
+  <path d="M1332 774 l12 12 M1344 774 l-12 12" stroke="#ffffff" stroke-width="3"/>
+  <text class="ink2 small" x="1360" y="774">Broken by a</text>
+  <text class="muted small" x="1360" y="800">quantum computer</text>
+
+  <line class="grid" x1="32" y1="830" x2="1568" y2="830"/>
+  <text class="muted foot" x="36" y="858">Gas: token transfer on Sepolia (Starknet 0.14.4), fees of 9–10 December 2026. Signing: one transaction in JavaScript, idle Intel Core i5-10300H. All six are NIST category 1.</text>
+  <text class="muted foot" x="36" y="884">Functions: SNIP-9 V2, get_public_key, set_public_key, upgrade, is_valid_signature, __validate_deploy__. No post-quantum account contract here is audited.</text>
+</svg>
