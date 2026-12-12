@@ -45,8 +45,16 @@ describe('ntt / intt', () => {
     expect(intt(ntt(f))).toEqual(f.map(modQ));
   });
 
+  test('round trip on all supported power-of-2 sizes', () => {
+    for (let n = 2; n <= N; n *= 2) {
+      const f = randomPoly(n);
+      expect(intt(ntt(f))).toEqual(f);
+    }
+  });
+
   test('rejects sizes that are not a power of 2', () => {
     expect(() => ntt(new Array(511).fill(0))).toThrow('power of 2');
+    expect(() => ntt({ length: 2.5 } as ArrayLike<number>)).toThrow('power of 2');
   });
 
   test('matches the Cairo reference data (s2morrow tests/data)', () => {
