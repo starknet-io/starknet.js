@@ -329,6 +329,43 @@ describe('mlkem.decapsulate', () => {
       'ML-KEM: the account 0x57a2c is not a Falcon-512 account of OpenZeppelin.'
     );
   });
+
+  test('ignores concurrent mutations to publicKey, capsule, and seed during async checks', async () => {
+    const { aliceKey, signedKey } = await publishAliceKey();
+    const publicKeyCopy = signedKey.publicKey.slice();
+    let mutatingProvider = {
+      getChainId: async () => CHAIN_ID,
+      callContract: async (call: Call) => {
+        publicKeyCopy.fill(0);
+        return provider.callContract(call);
+      },
+    } as unknown as ProviderInterface;
+    const bobSide = await mlkem.encapsulate(
+      mutatingProvider,
+      { ...signedKey, publicKey: publicKeyCopy },
+      BOB
+    );
+    // Restore Alice's real public key on signedKey for Bob's signature, and mutate capsule/seed during decapsulate.
+    const capsuleCopy = bobSide.capsule.slice();
+    const seedCopy = aliceKey.seed.slice();
+    const bobSig = await bobSigner.signMessage(bobSide.typedData, BOB);
+    const signedCapsule: MlKemSignedCapsule = {
+      senderAddress: BOB,
+      capsule: capsuleCopy,
+      timestamp: bobSide.timestamp,
+      signature: bobSig,
+    };
+    mutatingProvider = {
+      getChainId: async () => CHAIN_ID,
+      callContract: async (call: Call) => {
+        capsuleCopy.fill(0);
+        seedCopy.fill(0);
+        return provider.callContract(call);
+      },
+    } as unknown as ProviderInterface;
+    const aliceSecret = await mlkem.decapsulate(mutatingProvider, signedCapsule, ALICE, seedCopy);
+    expect(aliceSecret).toEqual(bobSide.sharedSecret);
+  });
 });
 
 describe('hashBytes', () => {
