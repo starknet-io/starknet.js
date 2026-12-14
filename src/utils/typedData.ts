@@ -168,9 +168,16 @@ function getHex(value: BigNumberish): string {
 }
 
 /**
- * Validates that `data` matches the EIP-712 JSON schema, and that it does not redefine any
- * of the active revision's preset type names (SNIP-12 reserves those names and requires such
- * a request to be rejected).
+ * Validates that `data` matches the EIP-712 JSON schema, and that its type names are safe to hash.
+ * SNIP-12 requires the request to be rejected when a declared type name:
+ * - is a preset type name of the revision, like `u256`;
+ * - ends with `*`, like `Order*`;
+ * - in revision 1, is enclosed in parentheses, like `(Order)`, or is `enum`.
+ *
+ * starknet.js reads the last three as syntax when it builds the type hash, but as plain names when
+ * it encodes the values. For example, with `Order` and `Order*` both declared, the type hash of
+ * `Order*` is the one of `Order`, while its values follow the fields of `Order*`: the type hash and
+ * the values would not describe the same type.
  */
 export function validateTypedData(data: unknown): data is TypedData {
   const typedData = data as TypedData;
@@ -182,7 +189,18 @@ export function validateTypedData(data: unknown): data is TypedData {
     return false;
   }
   const presetNames = Object.keys(revisionConfiguration[revision].presetTypes);
-  return Object.keys(typedData.types).every((name) => !presetNames.includes(name));
+  return Object.keys(typedData.types).every((name) => {
+    if (presetNames.includes(name)) return false;
+    // `getDependencies` removes a final `*` to find the element type of an array.
+    if (name.endsWith('*')) return false;
+    if (revision === Revision.ACTIVE) {
+      // `getDependencies` removes the parentheses of an enum variant (same test).
+      if (/^\(.*\)$/.test(name)) return false;
+      // A field typed `enum` points to the type named in `contains`, never to a type named `enum`.
+      if (name === 'enum') return false;
+    }
+    return true;
+  });
 }
 
 /**
