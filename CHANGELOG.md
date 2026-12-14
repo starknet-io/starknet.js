@@ -1,3 +1,9 @@
+## [11.14.1](https://github.com/starknet-io/starknet.js/compare/v11.14.0...v11.14.1) (2026-12-14)
+
+### Bug Fixes
+
+- **typedData:** reject SNIP-12 type names read as syntax ([#1792](https://github.com/starknet-io/starknet.js/issues/1792)) ([b711016](https://github.com/starknet-io/starknet.js/commit/b7110167f917c2b4215a22849a775f4e2c47d492))
+
 # [11.14.0](https://github.com/starknet-io/starknet.js/compare/v11.13.0...v11.14.0) (2026-12-10)
 
 ### Features
