@@ -176,8 +176,8 @@ function getHex(value: BigNumberish): string {
  *
  * starknet.js reads the last three as syntax when it builds the type hash, but as plain names when
  * it encodes the values. For example, with `Order` and `Order*` both declared, the type hash of
- * `Order*` is the one of `Order`, while its values follow the fields of `Order*`. A wallet would
- * then show one message and sign another one.
+ * `Order*` is the one of `Order`, while its values follow the fields of `Order*`: the type hash and
+ * the values would not describe the same type.
  */
 export function validateTypedData(data: unknown): data is TypedData {
   const typedData = data as TypedData;
