@@ -178,6 +178,34 @@ function getHex(value: BigNumberish): string {
  * it encodes the values. For example, with `Order` and `Order*` both declared, the type hash of
  * `Order*` is the one of `Order`, while its values follow the fields of `Order*`: the type hash and
  * the values would not describe the same type.
+ *
+ * @example
+ * ```typescript
+ * const myTypedData = {
+ *   types: {
+ *     StarknetDomain: [
+ *       { name: 'name', type: 'shortstring' },
+ *       { name: 'version', type: 'shortstring' },
+ *       { name: 'chainId', type: 'shortstring' },
+ *       { name: 'revision', type: 'shortstring' },
+ *     ],
+ *     Order: [{ name: 'amount', type: 'u128' }],
+ *   },
+ *   primaryType: 'Order',
+ *   domain: { name: 'Dex', version: 'v1', chainId: 'SN_MAIN', revision: '1' },
+ *   message: { amount: 1000 },
+ * };
+ * const result1 = validateTypedData(myTypedData);
+ * // result1 = true
+ *
+ * const withStarName = {
+ *   ...myTypedData,
+ *   types: { ...myTypedData.types, 'Order*': [{ name: 'amount', type: 'u128' }] },
+ *   primaryType: 'Order*',
+ * };
+ * const result2 = validateTypedData(withStarName);
+ * // result2 = false
+ * ```
  */
 export function validateTypedData(data: unknown): data is TypedData {
   const typedData = data as TypedData;
