@@ -446,6 +446,152 @@ describe('typedData', () => {
     });
   });
 
+  describe('type names read as syntax (SNIP-12 reserved names)', () => {
+    // starknet.js reads some type names as syntax when it builds the type hash, but as plain names
+    // when it encodes the values. With "Order" and "Order*" both declared, the type hash of "Order*"
+    // is the one of "Order", while the values follow the fields of "Order*". Swapping two fields in
+    // "Order*" made a wallet show "sell 1, buy 1000" and sign "sell 1000, buy 1".
+    const account = '0x1234';
+    const domainTypeRev1 = [
+      { name: 'name', type: 'shortstring' },
+      { name: 'version', type: 'shortstring' },
+      { name: 'chainId', type: 'shortstring' },
+      { name: 'revision', type: 'shortstring' },
+    ];
+    const domainRev1 = { name: 'Dex', version: 'v1', chainId: 'SN_MAIN', revision: '1' };
+    const domainTypeRev0 = [
+      { name: 'name', type: 'felt' },
+      { name: 'version', type: 'felt' },
+      { name: 'chainId', type: 'felt' },
+    ];
+    const domainRev0 = { name: 'Dex', version: '1', chainId: 'SN_MAIN' };
+    const orderRev1 = [
+      { name: 'Sell Amount', type: 'u128' },
+      { name: 'Buy Amount', type: 'u128' },
+    ];
+    const swappedOrderRev1 = [orderRev1[1], orderRev1[0]];
+    const orderRev0 = [
+      { name: 'Sell Amount', type: 'felt' },
+      { name: 'Buy Amount', type: 'felt' },
+    ];
+    const swappedOrderRev0 = [orderRev0[1], orderRev0[0]];
+
+    test('revision 1: an honest "Order" keeps its hash', () => {
+      const honest = {
+        types: { StarknetDomain: domainTypeRev1, Order: orderRev1 },
+        primaryType: 'Order',
+        domain: domainRev1,
+        message: { 'Sell Amount': 1000, 'Buy Amount': 1 },
+      };
+
+      expect(getMessageHash(honest, account)).toBe(
+        '0x7ef50046b232de9702ed5fbb3c51ea366a82cc9c654e1243df06f5d1a506570'
+      );
+    });
+
+    test('revision 1: rejects "Order*" declared next to "Order"', () => {
+      // Before the fix, this hashed like the honest "Order" above: sell 1000, buy 1.
+      const trapped = {
+        types: { StarknetDomain: domainTypeRev1, Order: orderRev1, 'Order*': swappedOrderRev1 },
+        primaryType: 'Order*',
+        domain: domainRev1,
+        message: { 'Sell Amount': 1, 'Buy Amount': 1000 },
+      };
+
+      expect(() => getMessageHash(trapped, account)).toThrow(/does not match JSON schema/);
+    });
+
+    test('revision 1: rejects "(Order)" declared next to "Order"', () => {
+      const trapped = {
+        types: { StarknetDomain: domainTypeRev1, Order: orderRev1, '(Order)': swappedOrderRev1 },
+        primaryType: '(Order)',
+        domain: domainRev1,
+        message: { 'Sell Amount': 1, 'Buy Amount': 1000 },
+      };
+
+      expect(() => getMessageHash(trapped, account)).toThrow(/does not match JSON schema/);
+    });
+
+    test('revision 1: rejects a name ending in "*" that is not the primary type', () => {
+      const leg = [
+        { name: 'pay', type: 'u128' },
+        { name: 'receive', type: 'u128' },
+      ];
+      const trapped = {
+        types: {
+          StarknetDomain: domainTypeRev1,
+          Trade: [{ name: 'legs', type: 'Leg**' }],
+          Leg: leg,
+          'Leg*': [leg[1], leg[0]],
+        },
+        primaryType: 'Trade',
+        domain: domainRev1,
+        message: { legs: [{ pay: 5, receive: 500 }] },
+      };
+
+      expect(() => getMessageHash(trapped, account)).toThrow(/does not match JSON schema/);
+    });
+
+    test('revision 1: rejects a type named "enum"', () => {
+      // A field typed "enum" points to the type named in "contains", never to a type named "enum".
+      const trapped = {
+        types: {
+          StarknetDomain: domainTypeRev1,
+          Payload: [{ name: 'amount', type: 'enum', contains: 'Amount' }],
+          Amount: [{ name: 'Some', type: '(u128)' }],
+          enum: [
+            { name: 'low', type: 'u128' },
+            { name: 'high', type: 'u128' },
+          ],
+        },
+        primaryType: 'Payload',
+        domain: domainRev1,
+        message: { amount: { low: 1, high: 0 } },
+      };
+
+      expect(() => getMessageHash(trapped, account)).toThrow(/does not match JSON schema/);
+    });
+
+    test('revision 0: an honest "Order" keeps its hash', () => {
+      const honest = {
+        types: { StarkNetDomain: domainTypeRev0, Order: orderRev0 },
+        primaryType: 'Order',
+        domain: domainRev0,
+        message: { 'Sell Amount': 1000, 'Buy Amount': 1 },
+      };
+
+      expect(getMessageHash(honest, account)).toBe(
+        '0x48af4120f25f9b3f2cf141b82b9e22ab48516dbd2076ccc1ceb22ceab86ffd7'
+      );
+    });
+
+    test('revision 0: rejects "Order*" declared next to "Order"', () => {
+      // Before the fix, this hashed like the honest "Order" above: sell 1000, buy 1.
+      const trapped = {
+        types: { StarkNetDomain: domainTypeRev0, Order: orderRev0, 'Order*': swappedOrderRev0 },
+        primaryType: 'Order*',
+        domain: domainRev0,
+        message: { 'Sell Amount': 1, 'Buy Amount': 1000 },
+      };
+
+      expect(() => getMessageHash(trapped, account)).toThrow(/does not match JSON schema/);
+    });
+
+    test('revision 0: still accepts "(Order)", where parentheses have no meaning', () => {
+      // Only the names that starknet.js reads as syntax are rejected, nothing more.
+      const accepted = {
+        types: { StarkNetDomain: domainTypeRev0, '(Order)': orderRev0 },
+        primaryType: '(Order)',
+        domain: domainRev0,
+        message: { 'Sell Amount': 1000, 'Buy Amount': 1 },
+      };
+
+      expect(getMessageHash(accepted, account)).toBe(
+        '0x3e89e7e1f3a83aa20192e513d06663e0bd4b6b4d5f8a483527d44f0c7659a51'
+      );
+    });
+  });
+
   describe('verifyMessage', () => {
     const addr = '0x64b48806902a367c8598f4f95c305e8c1a1acba5f082d294a43793113115691';
     const privK = '0x71d7bb07b9a64f6f78ac4c816aff4da9';
