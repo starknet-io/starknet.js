@@ -26,7 +26,7 @@ A report that only reproduces through a dishonest node, or through an ABI that n
 Please do not open a public issue or pull request for a suspected vulnerability.
 
 Report it privately through GitHub's private vulnerability reporting:
-<https://github.com/starknet-io/starknet.js/security/advisories/new>
+<https://github.com/starknet-foundation/starknet.js/security/advisories/new>
 
 Where you can, include:
 

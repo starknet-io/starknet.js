@@ -119,7 +119,7 @@ These items are designed to be able to be an interface with a browser wallet. At
 - the `message` at the bottom of the wallet window, showing clearly (not in hex) the message to sign. Its structure has to be in accordance with the type listed in `primaryType`, defined in `types`.
 - the `domain` above the message. Its structure has to be in accordance with `StarknetDomain`.
 
-The types than can be used are defined in [SNIP-12](https://github.com/starknet-io/SNIPs/blob/main/SNIPS/snip-12.md). An example of simple message:
+The types than can be used are defined in [SNIP-12](https://github.com/starknet-foundation/SNIPs/blob/main/SNIPS/snip-12.md). An example of simple message:
 
 ```typescript
 const myTypedData: TypedData = {

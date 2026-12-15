@@ -98,7 +98,7 @@ Here are all the available configuration properties:
 }
 ```
 
-Details can be found in [global/constants.ts](https://github.com/starknet-io/starknet.js/blob/develop/src/global/constants.ts)
+Details can be found in [global/constants.ts](https://github.com/starknet-foundation/starknet.js/blob/develop/src/global/constants.ts)
 
 ## Logger
 

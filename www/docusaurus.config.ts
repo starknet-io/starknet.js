@@ -18,7 +18,7 @@ const requireEnv = (name: string, fallback?: string): string => {
 };
 
 const generateSourceLinkTemplate = (gitRevision?: string): string =>
-  `https://github.com/starknet-io/starknet.js/blob/${
+  `https://github.com/starknet-foundation/starknet.js/blob/${
     gitRevision || '{gitRevision}'
   }/{path}#L{line}`;
 
@@ -267,7 +267,7 @@ const config: Config = {
       },
     },
   ],
-  organizationName: 'starknet-io', // Usually your GitHub org/user name.
+  organizationName: 'starknet-foundation', // Usually your GitHub org/user name.
   projectName: 'starknet.js', // Usually your repo name.
   customFields: { skillVersion },
   presets: [
@@ -375,7 +375,7 @@ const config: Config = {
 
         {
           label: 'GitHub',
-          href: 'https://github.com/starknet-io/starknet.js',
+          href: 'https://github.com/starknet-foundation/starknet.js',
           position: 'right',
         },
       ],
@@ -414,7 +414,7 @@ const config: Config = {
           items: [
             {
               label: 'GitHub',
-              href: 'https://github.com/starknet-io/starknet.js',
+              href: 'https://github.com/starknet-foundation/starknet.js',
             },
           ],
         },

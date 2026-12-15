@@ -4,7 +4,7 @@ sidebar_position: 7
 
 # Outside Execution (SNIP-9)
 
-Outside Execution, also known as meta-transactions, allows a protocol to submit transactions on behalf of a user account, as long as they have the relevant signatures. This feature is implemented according to [SNIP-9](https://github.com/starknet-io/SNIPs/blob/main/SNIPS/snip-9.md).
+Outside Execution, also known as meta-transactions, allows a protocol to submit transactions on behalf of a user account, as long as they have the relevant signatures. This feature is implemented according to [SNIP-9](https://github.com/starknet-foundation/SNIPs/blob/main/SNIPS/snip-9.md).
 
 ## Why Use Outside Execution?
 

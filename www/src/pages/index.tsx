@@ -39,10 +39,10 @@ function SkillSection() {
           other agent supporting the open skill standard. The skill is verified against{' '}
           <strong>starknet.js v{skillVersion}</strong>.
         </p>
-        <CodeBlock language="bash">npx skills add starknet-io/starknet.js</CodeBlock>
+        <CodeBlock language="bash">npx skills add starknet-foundation/starknet.js</CodeBlock>
         <p>or copy the skill files directly:</p>
         <CodeBlock language="bash">
-          {'mkdir -p ~/.claude/skills/starknet-js && curl -s --output-dir ~/.claude/skills/starknet-js --remote-name-all "https://raw.githubusercontent.com/starknet-io/starknet.js/develop/skills/starknet-js/{SKILL.md,calldata.md,interacting.md}"'}
+          {'mkdir -p ~/.claude/skills/starknet-js && curl -s --output-dir ~/.claude/skills/starknet-js --remote-name-all "https://raw.githubusercontent.com/starknet-foundation/starknet.js/develop/skills/starknet-js/{SKILL.md,calldata.md,interacting.md}"'}
         </CodeBlock>
         <p className={styles.skillNote}>
           This command installs into Claude Code&apos;s skills folder — adapt the target directory
