@@ -7,8 +7,8 @@ on: workflow_dispatch
 #     PROJECT_NAME
 #     DEPLOYMENT_BRANCH
 # - custom (Actions Variables):
-#     DOCS_URL (https://starknet-io.github.io)
-#     DOCS_BASE_URL (/starknet.js/)
+#     DOCS_URL (https://starknet-js.com)
+#     DOCS_BASE_URL (/)
 
 jobs:
   build:
@@ -36,8 +36,8 @@ jobs:
           rm -rf www/docs/API/
           npm run docs:build
         env:
-          DOCS_URL: ${{ vars.DOCS_URL || 'https://starknet-io.github.io' }}
-          DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL || '/starknet.js/' }}
+          DOCS_URL: ${{ vars.DOCS_URL || 'https://starknet-js.com' }}
+          DOCS_BASE_URL: ${{ vars.DOCS_BASE_URL || '/' }}
       - name: Upload
         uses: actions/upload-pages-artifact@v5
         with:

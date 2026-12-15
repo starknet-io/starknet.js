@@ -69,11 +69,11 @@ The `Contract` class provides:
 
 Connect your dApp to any Starknet environment:
 
-| Network                                                  | Description                              | Use Case              |
-| -------------------------------------------------------- | ---------------------------------------- | --------------------- |
-| [Mainnet](https://starkscan.co)                          | Production network (Layer 2 of Ethereum) | Live applications     |
-| [Testnet](https://sepolia.starkscan.co/)                 | Test network (Layer 2 of Sepolia)        | Testing & development |
-| [Devnet](https://github.com/starknet-io/starknet-devnet) | Local development network                | Rapid development     |
+| Network                                                       | Description                              | Use Case              |
+| ------------------------------------------------------------- | ---------------------------------------- | --------------------- |
+| [Mainnet](https://starkscan.co)                               | Production network (Layer 2 of Ethereum) | Live applications     |
+| [Testnet](https://sepolia.starkscan.co/)                      | Test network (Layer 2 of Sepolia)        | Testing & development |
+| [Devnet](https://github.com/software-mansion/starknet-devnet) | Local development network                | Rapid development     |
 
 You can also connect to:
 

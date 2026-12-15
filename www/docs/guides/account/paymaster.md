@@ -32,7 +32,7 @@ See [SNIP-9 compatibility](./outsideExecution.md#check-snip-9-support)
 
 ## Paymaster service
 
-Paymaster service is provided by specific backends compatible with [SNIP-29](https://github.com/starknet-io/SNIPs/blob/main/SNIPS/snip-29.md).
+Paymaster service is provided by specific backends compatible with [SNIP-29](https://github.com/starknet-foundation/SNIPs/blob/main/SNIPS/snip-29.md).
 
 To use a Paymaster service:
 

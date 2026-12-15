@@ -41,7 +41,7 @@ export async function verifyMessageInStarknet(
   }
   const messageHash = isTypedData ? getMessageHash(message, accountAddress) : toHex(message);
   // HOTFIX: Accounts should conform to SNIP-6
-  // (https://github.com/starknet-io/SNIPs/blob/f6998f779ee2157d5e1dea36042b08062093b3c5/SNIPS/snip-6.md?plain=1#L61),
+  // (https://github.com/starknet-foundation/SNIPs/blob/f6998f779ee2157d5e1dea36042b08062093b3c5/SNIPS/snip-6.md?plain=1#L61),
   // but they don't always conform. Also, the SNIP doesn't standardize the response if the signature isn't valid.
   const knownSigVerificationFName = signatureVerificationFunctionName
     ? [signatureVerificationFunctionName]

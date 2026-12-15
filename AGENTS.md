@@ -115,7 +115,7 @@ one axis to the other is a design regression, not a shortcut.
 - Update docs in `www/` and add tests for any behavior change (see CONTRIBUTING.md).
 - [`skills/starknet-js/`](./skills/starknet-js/) is the published agent skill that
   teaches AI coding agents how to _use_ this library (installable via
-  `npx skills add starknet-io/starknet.js`). **Do not** change it in a contribution,
+  `npx skills add starknet-foundation/starknet.js`). **Do not** change it in a contribution,
   even when you change the public API: it describes the version written in its
   `SKILL.md`, and the maintainers update it only when a new version is promoted to
   `latest`. For that update, note that the line
