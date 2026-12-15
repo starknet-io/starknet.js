@@ -50,5 +50,5 @@ export default {
     ],
     '@semantic-release/github',
   ],
-  repositoryUrl: 'https://github.com/starknet-io/starknet.js',
+  repositoryUrl: 'https://github.com/starknet-foundation/starknet.js',
 };
