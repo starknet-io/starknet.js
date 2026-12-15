@@ -36,6 +36,16 @@ describe('getSelector', () => {
     expect(getSelector('0x123abc')).toBe('0x123abc');
   });
 
+  test('should normalize a hex-string selector', () => {
+    // Pathfinder refuses '0X2d75...' in estimateMessageFee with "hex string too long". Juno accepts it.
+    expect(getSelector('0X123ABC')).toBe('0x123abc');
+    expect(getSelector('0x00123abc')).toBe('0x123abc');
+  });
+
+  test("should throw for '0x', which has no digit", () => {
+    expect(() => getSelector('0x')).toThrow("Invalid input: '0x' holds no hexadecimal digit");
+  });
+
   test('should return the proper selector when provided a decimal string', () => {
     expect(getSelector('123456')).toBe('0x1e240');
   });

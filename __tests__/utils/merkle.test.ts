@@ -31,6 +31,12 @@ describe.each([
   });
 
   describe('generate roots', () => {
+    test('should throw for 0 elements', () => {
+      expect(() => new MerkleTree([], hashMethod)).toThrow(
+        'Cannot build a Merkle tree without leaves'
+      );
+    });
+
     test('should generate valid root for 1 elements', async () => {
       const leaves = ['0x1'];
       const tree = new MerkleTree(leaves);

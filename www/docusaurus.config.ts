@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Config } from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import { themes } from 'prism-react-renderer';
@@ -89,8 +91,8 @@ const COMPAT_ANCHOR_RULES: CompatAnchorRule[] = [
  * Only two frozen snapshots need this: 8.6.0 and 9.2.1, whose `guides/account/` pages sit
  * one level deeper than their `API/` tree but still carry `../API/classes/` links (and, in
  * 8.6.0, a `./doc_scripts/` one). The 6.24.1 and 7.6.4 guides are flat, so the test never
- * matches them and their links are already correct. The current 10.x guides use the right
- * depth, which makes this rule a no-op on any snapshot taken from them.
+ * matches them and their links are already correct. The current guides use the right depth,
+ * which makes this rule a no-op on any snapshot taken from them.
  */
 const VERSIONED_GUIDE_LINK_RULES: VersionedGuideLinkRule[] = [
   {
@@ -175,12 +177,70 @@ const migrationGuideLink = `${docsBaseUrl}docs/guides/migrate`;
 // const migrationGuideLink = `${docsBaseUrl}docs/next/guides/migrate`;
 
 /*
- * Archiving helper, not a production setting: a normal build renders every version listed
- * in `versions.json` on top of the current one. `DOCS_ONLY_CURRENT=true` narrows it to the
- * current line, which is all that is needed to regenerate `docs/API` before freezing a new
- * snapshot. CI never sets it, so deployed builds still ship every version.
+ * The landing page states which starknet.js release the agent skill was verified against. The
+ * stamp is written by hand in SKILL.md; this only copies it at build time. Rewording the stamp
+ * fails the build on purpose, rather than shipping a landing page that silently lost the version.
  */
-const onlyCurrentDocs = process.env.DOCS_ONLY_CURRENT === 'true';
+const readSkillVersion = (): string => {
+  const skillPath = join(__dirname, '../skills/starknet-js/SKILL.md');
+  const match = readFileSync(skillPath, 'utf8').match(
+    /Skill verified against \*\*starknet\.js ([^*\s]+)\*\*/
+  );
+  if (!match) {
+    throw new Error(`Missing "Skill verified against **starknet.js X.Y.Z**" stamp in ${skillPath}`);
+  }
+  return match[1];
+};
+const skillVersion = readSkillVersion();
+
+/*
+ * TypeDoc options shared by the API instances below. `starknet/ledger`, `starknet/falcon` and
+ * `starknet/slh-dsa` have their own instance: another entry point in the main one would move every
+ * API page under `API/index/`.
+ */
+const typedocSharedOptions = {
+  tsconfig: '../tsconfig.json',
+  // Keep `docs/API/.gitkeep` (see www/.gitignore) by not wiping the output dir on build.
+  cleanOutputDir: false,
+  // No version in the titles: TypeDoc would take it from package.json at build time, which can be
+  // out of date. The "Version: 11.x" badge of the docs shows the version.
+  includeVersion: false,
+  fileExtension: '.md',
+  sourceLinkTemplate: generateSourceLinkTemplate(process.env.GIT_REVISION_OVERRIDE || 'develop'),
+  visibilityFilters: {
+    protected: false,
+    private: false,
+  },
+  // Protected members (like `signRaw` of the signers) are for subclasses, not for the users of an
+  // object: keep them out of the API docs.
+  excludeProtected: true,
+  sort: ['kind'],
+  kindSortOrder: [
+    'Reference',
+    'Project',
+    'Module',
+    'Class',
+    'Namespace',
+    'Enum',
+    'EnumMember',
+    'Interface',
+    'TypeAlias',
+    'Constructor',
+    'Property',
+    'Variable',
+    'Function',
+    'Accessor',
+    'Method',
+    'Parameter',
+    'TypeParameter',
+    'TypeLiteral',
+    'CallSignature',
+    'ConstructorSignature',
+    'IndexSignature',
+    'GetSignature',
+    'SetSignature',
+  ],
+};
 
 const config: Config = {
   title: 'Starknet.js',
@@ -195,6 +255,8 @@ const config: Config = {
     },
   },
   onBrokenLinks: 'throw',
+  // Docusaurus 3 only warns about broken anchors by default.
+  onBrokenAnchors: 'throw',
   favicon: 'img/favicon.ico',
   headTags: [
     {
@@ -207,32 +269,27 @@ const config: Config = {
   ],
   organizationName: 'starknet-io', // Usually your GitHub org/user name.
   projectName: 'starknet.js', // Usually your repo name.
+  customFields: { skillVersion },
   presets: [
     [
       'classic',
       {
         docs: {
           sidebarPath: './sidebars.js',
-          // `www/docs` tracks the supported 10.x line, so it is the default version and
-          // served at /docs/. `10.8.0` is a frozen copy of that same supported line and
-          // therefore carries no banner; the older snapshots are end-of-life and are
-          // flagged as unmaintained. When the next major becomes the development line,
-          // update `current.label` and flag `10.8.0` as unmaintained in turn. Every new
-          // snapshot needs an explicit `banner` entry here.
+          // `www/docs` tracks the 11.x development line, so it is the default version and
+          // served at /docs/. `10.8.0` is a frozen copy of the 10.x line, which npm still
+          // serves under the `latest` tag, so it carries no banner either; the older
+          // snapshots are end-of-life and are flagged as unmaintained. Flag `10.8.0`
+          // unmaintained in turn only once 11.x takes over the `latest` tag — until then it
+          // is what `npm install starknet` gives, and the banner would say otherwise. Every
+          // new snapshot needs an explicit `banner` entry here.
           lastVersion: 'current',
-          ...(onlyCurrentDocs ? { onlyIncludeVersions: ['current'] } : {}),
           versions: {
-            current: { label: '10.x', banner: 'none' },
-            // Declared only when they are part of the build, to stay in step with
-            // `onlyIncludeVersions` above.
-            ...(onlyCurrentDocs
-              ? {}
-              : {
-                  '10.8.0': { banner: 'none' },
-                  '9.2.1': { banner: 'unmaintained' },
-                  '8.6.0': { banner: 'unmaintained' },
-                  '7.6.4': { banner: 'unmaintained' },
-                }),
+            current: { label: '11.x', banner: 'none' },
+            '10.8.0': { banner: 'none' },
+            '9.2.1': { banner: 'unmaintained' },
+            '8.6.0': { banner: 'unmaintained' },
+            '7.6.4': { banner: 'unmaintained' },
           },
           async sidebarItemsGenerator(args) {
             const sidebarItems = await args.defaultSidebarItemsGenerator(args);
@@ -338,7 +395,7 @@ const config: Config = {
               to: '/docs/guides/intro',
             },
             {
-              label: 'Migrate to v9',
+              label: 'Migrate to v11',
               to: migrationGuideLink,
             },
           ],
@@ -388,48 +445,48 @@ const config: Config = {
     [
       'docusaurus-plugin-typedoc',
       {
+        ...typedocSharedOptions,
         entryPoints: ['../src/index.ts'],
-        tsconfig: '../tsconfig.json',
         out: 'docs/API',
         name: 'Starknet.js API',
-        // Keep `docs/API/.gitkeep` (see www/.gitignore) by not wiping the output dir on build.
-        cleanOutputDir: false,
-        includeVersion: true,
-        fileExtension: '.md',
-        sourceLinkTemplate: generateSourceLinkTemplate(
-          process.env.GIT_REVISION_OVERRIDE || 'develop'
-        ),
-        visibilityFilters: {
-          protected: false,
-          private: false,
-        },
-        sort: ['kind'],
-        kindSortOrder: [
-          'Reference',
-          'Project',
-          'Module',
-          'Class',
-          'Namespace',
-          'Enum',
-          'EnumMember',
-          'Interface',
-          'TypeAlias',
-          'Constructor',
-          'Property',
-          'Variable',
-          'Function',
-          'Accessor',
-          'Method',
-          'Parameter',
-          'TypeParameter',
-          'TypeLiteral',
-          'CallSignature',
-          'ConstructorSignature',
-          'IndexSignature',
-          'GetSignature',
-          'SetSignature',
-        ],
         readme: './ApiTitle.md',
+      },
+    ],
+    [
+      'docusaurus-plugin-typedoc',
+      {
+        ...typedocSharedOptions,
+        // A second instance of a plugin needs its own id.
+        id: 'ledger',
+        entryPoints: ['../src/ledger/index.ts'],
+        out: 'docs/API/ledger',
+        name: 'starknet/ledger',
+        // `ApiTitle.md` links to the pages of the main instance, so this one has no readme.
+        readme: 'none',
+      },
+    ],
+    [
+      'docusaurus-plugin-typedoc',
+      {
+        ...typedocSharedOptions,
+        id: 'falcon',
+        entryPoints: ['../src/falcon/index.ts'],
+        out: 'docs/API/falcon',
+        name: 'starknet/falcon',
+        // The index page shows the module comment of `src/falcon/index.ts`: no readme.
+        readme: 'none',
+      },
+    ],
+    [
+      'docusaurus-plugin-typedoc',
+      {
+        ...typedocSharedOptions,
+        id: 'slh-dsa',
+        entryPoints: ['../src/slh-dsa/index.ts'],
+        out: 'docs/API/slh-dsa',
+        name: 'starknet/slh-dsa',
+        // The index page shows the module comment of `src/slh-dsa/index.ts`: no readme.
+        readme: 'none',
       },
     ],
   ],

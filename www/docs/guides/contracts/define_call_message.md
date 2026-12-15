@@ -21,7 +21,7 @@ Cairo has 2 versions, involving 2 types of data:
 
 - **Cairo 0**: here, everything is felt, an integer on 251 bits.  
   Available: array, struct, tuple, named tuple, or a mix of these elements.
-- **Cairo 1**: with plethora of literal types: u8, u16, u32, usize, u64, u96, u128, felt252, u256, bool, address, eth address, classHash.  
+- **Cairo 1**: with plethora of literal types: u8, u16, u32, usize, u64, u96, u128, i8, i16, i32, i64, i128, felt252, u256, bool, address, eth address, classHash.  
   Available: array, struct, tuple, bytes31, byteArray, enums or a mix of these elements.
 
 Starknet.js is compatible with both versions.
@@ -40,6 +40,8 @@ In Starknet.js, it's a bit ... complicated: you have the BigNumberish type and i
 - Number (max 53 bits): 123
 - BigInt (max 255 bits): 12345612345n
 
+A Number or a BigInt may be negative: `-5`, `-5n`. A string may not: `"-5"` is text, except for the signed integers `i8` to `i128` (see [below](#i8-i16-i32-i64-i128)).
+
 ```typescript
 import { BigNumberish } from 'starknet';
 const decimals: BigNumberish = 18;
@@ -49,7 +51,7 @@ const decimals: BigNumberish = 18;
 
 If your Cairo smart contract is waiting for a:
 
-### felt, u8, u16, u32, usize, u64, u96, u128, felt252, ContractAddress, EthAddress, ClassHash
+### felt, u8, u16, u32, usize, u64, u96, u128, felt252, ContractAddress, EthAddress, ClassHash, StorageAddress
 
 Starknet is waiting for a felt.  
 You can send to Starknet.js methods: bigNumberish.
@@ -59,7 +61,19 @@ await myContract.my_function(12, '13', '0xe', 15n);
 ```
 
 > `EthAddress` is limited to 160 bits.
-> `felt, felt252, ClassHash` and `ContractAddress` are limited to 252 bits.
+> `felt` and `felt252` are limited to the field, below P = 2^251 + 17·2^192 + 1.
+> `ClassHash` and `StorageAddress` are limited to 2^251 - 1, and `ContractAddress` to 2^251 - 257.
+
+### i8, i16, i32, i64, i128
+
+Starknet is waiting for a felt. A negative value travels as its field element, `P + value`.  
+You can send to Starknet.js methods: bigNumberish, negative or not.
+
+```typescript
+await myContract.my_function(-5, -5n, '-5', '-0x5');
+```
+
+> A minus sign in a string is read as a sign for these types only. For any other type, `'-5'` is text: encoded as such for `felt252` and `u8` to `u128`, refused for `ContractAddress`, `EthAddress`, `ClassHash`, `StorageAddress`, `bool`, `u256` and `u512`.
 
 ### bool
 
@@ -135,13 +149,17 @@ await myContract.my_function('Token', '0x534e5f4d41494e'); // send 2 shortString
 To encode yourself a string:
 
 ```typescript
-const encStr: string = shortString.encodeShortString('Stark');
+const encStr: string = CairoBytes31.fromText('Stark').toHexString();
 ```
+
+`fromText` is what tells the library the argument is text: the `CairoBytes31` constructor reads
+`'0x1a'` as a hexadecimal number and `'12345'` as a decimal one, so a string that spells a number
+would not be encoded as text.
 
 To decode yourself a string:
 
 ```typescript
-const decStr: string = shortString.decodeShortString('0x7572692f706963742f7433382e6a7067');
+const decStr: string = new CairoBytes31('0x7572692f706963742f7433382e6a7067').decodeUtf8();
 ```
 
 The result is: "uri/pict/t38.jpg"
@@ -159,6 +177,16 @@ You can send to Starknet.js methods: string.
 ```typescript
 await myContract.my_function('http://addressOfMyERC721pictures/image1.jpg');
 ```
+
+If your text may spell a number, encode it explicitly:
+
+```typescript
+await myContract.my_function(CairoByteArray.fromText('12345'));
+```
+
+`fromText` is what tells the library the argument is text: the `CairoByteArray` constructor reads
+`'12345'` as a decimal number and `'0x4142'` as the two bytes `0x41 0x42`, so a string that spells
+a number would not be encoded as text.
 
 To force to send a shortString as a ByteArray with `CallData.compile()`:
 
@@ -179,7 +207,7 @@ If you want to split your longString in an array of felts:
 ```typescript
 const longString: string[] = shortString
   .splitLongString('http://addressOfMyERC721pictures/image1.jpg')
-  .map((str) => shortString.encodeShortString(str));
+  .map((str) => CairoBytes31.fromText(str).toHexString());
 ```
 
 ### tuple
@@ -522,7 +550,9 @@ const specialParameters: Calldata = [
   '467456745457',
   '22252',
 ];
-const getResponse = await myAccount.get_bal(specialParameters, { parseRequest: false });
+const getResponse = await myContract
+  .withOptions({ parseRequest: false })
+  .get_bal(...specialParameters);
 ```
 
 To use with `parseRequest: false` (see hereunder).
@@ -538,7 +568,7 @@ These types of arguments can't be used at your convenience everywhere. Here is a
 |                             contract.call / contract.invoke |         ✔️          |                 |                    |                              |                    |          ✔️           |           ✔️            |
 | account.execute <br /><br />(with 3 params, incl. calldata) |   <br /><br /> ✔️   | <br /><br /> ✔️ |                    | ✔️ <br /><br /><br /> <br /> |                    |                       |     <br /><br /> ✔️     |
 |                            account.deployContract / Account |         ✔️          |       ✔️        |                    |                              |                    |                       |           ✔️            |
-|                                    account.declareAndDeploy |         ✔️          |       ✔️        |                    |                              |                    |                       |           ✔️            |
+|                                    account.declareAndDeploy |         ✔️          |       ✔️        |         ✔️         |                              |                    |                       |           ✔️            |
 |                                            CallData.compile |         ✔️          |       ✔️        |                    |                              |                    |                       |           ✔️            |
 |                                          myCallData.compile |         ✔️          |       ✔️        |         ✔️         |                              |                    |                       |           ✔️            |
 |                                            Contract.compile |         ✔️          |       ✔️        |         ✔️         |                              |                    |                       |           ✔️            |
@@ -567,22 +597,23 @@ const amount = res.amount;
 const amount = myContract.call(...);
 ```
 
-| Type in Cairo 1                                                | Cairo 1 code                              | Type expected in JS/TS                        | JS/TS function to recover data                                                                                                                                       |
-| -------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| u8, u16, u32, usize, u64, u96, u128, felt252, address          | `func get_v()->u128`                      | bigint                                        | `const res: bigint = myContract.call(...`                                                                                                                            |
-|                                                                |                                           | string representing an hex number             | `const res=myContract.call(...`<br /> `const address: string = num.toHex(res);`                                                                                      |
-| u8, u16, u32, usize                                            | `func get_v() -> u16`                     | number (53 bits max)                          | `const res=myContract.call(...`<br /> `const total: number = Number(res)`                                                                                            |
-| u256 (255 bits max)                                            | `func get_v() -> u256`                    | bigint                                        | `const res: bigint = myContract.call(...`                                                                                                                            |
-| u512 (512 bits max)                                            | `func get_v() -> u512`                    | bigint                                        | `const res: bigint = myContract.call(...`                                                                                                                            |
-| array of u8, u16, u32, usize, u64, u96, u128, felt252, address | `func get_v() -> Array<u64>`              | bigint[]                                      | `const res: bigint[] = myContract.call(...`                                                                                                                          |
-| fixed array of single type items                               | `func get_v() -> [core::integer::u32; 8]` | bigint[]                                      | `const res = (await myContract.call(...)) as bigint[]`                                                                                                               |
-| bytes31 (31 ASCII characters max)                              | `func get_v() -> bytes31`                 | string                                        | `const res: string = myContract.call(...`                                                                                                                            |
-| felt252 (31 ASCII characters max)                              | `func get_v() -> felt252`                 | string                                        | `const res = myContract.call(...`<br /> `const title:string = shortString.decodeShortstring(res);`                                                                   |
-| longString                                                     | `func get_v() -> Array<felt252>`          | string                                        | `const res=myContract.call(...`<br /> `const longString = res.map( (shortStr: bigint) => { return shortString.decodeShortString( num.toHex( shortStr)) }).join("");` |
-| ByteArray                                                      | `func get_v() -> ByteArray`               | string                                        | `const res: string = myContract.call(...`                                                                                                                            |
-| Tuple                                                          | `func get_v() -> (felt252, u8)`           | Object {"0": bigint, "1": bigint}             | `const res = myContract.call(...` <br /> `const res0: bigint = res["0"];` <br /> `const results: bigint[] = Object.values(res)`                                      |
-| Struct                                                         | ` func get_v() -> MyStruct`               | MyStruct = { account: bigint, amount: bigint} | `const res: MyStruct = myContract.call(...`                                                                                                                          |
-| complex array                                                  | `func get_v() -> Array<fMyStruct>`        | MyStruct[]                                    | `const res: MyStruct[] = myContract.call(...`                                                                                                                        |
+| Type in Cairo 1                                                | Cairo 1 code                              | Type expected in JS/TS                        | JS/TS function to recover data                                                                                                                         |
+| -------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| u8, u16, u32, usize, u64, u96, u128, felt252, address          | `func get_v()->u128`                      | bigint                                        | `const res: bigint = myContract.call(...`                                                                                                              |
+|                                                                |                                           | string representing an hex number             | `const res=myContract.call(...`<br /> `const address: string = num.toHex(res);`                                                                        |
+| u8, u16, u32, usize                                            | `func get_v() -> u16`                     | number (53 bits max)                          | `const res=myContract.call(...`<br /> `const total: number = Number(res)`                                                                              |
+| u256 (255 bits max)                                            | `func get_v() -> u256`                    | bigint                                        | `const res: bigint = myContract.call(...`                                                                                                              |
+| u512 (512 bits max)                                            | `func get_v() -> u512`                    | bigint                                        | `const res: bigint = myContract.call(...`                                                                                                              |
+| i8, i16, i32, i64, i128                                        | `func get_v() -> i32`                     | bigint (negative included)                    | `const res: bigint = myContract.call(...`                                                                                                              |
+| array of u8, u16, u32, usize, u64, u96, u128, felt252, address | `func get_v() -> Array<u64>`              | bigint[]                                      | `const res: bigint[] = myContract.call(...`                                                                                                            |
+| fixed array of single type items                               | `func get_v() -> [core::integer::u32; 8]` | bigint[]                                      | `const res = (await myContract.call(...)) as bigint[]`                                                                                                 |
+| bytes31 (31 ASCII characters max)                              | `func get_v() -> bytes31`                 | string                                        | `const res: string = myContract.call(...`                                                                                                              |
+| felt252 (31 ASCII characters max)                              | `func get_v() -> felt252`                 | string                                        | `const res = myContract.call(...`<br /> `const title: string = new CairoBytes31(num.toHex(res)).decodeUtf8();`                                         |
+| longString                                                     | `func get_v() -> Array<felt252>`          | string                                        | `const res=myContract.call(...`<br /> `const longString = res.map((shortStr: bigint) => new CairoBytes31(num.toHex(shortStr)).decodeUtf8()).join("");` |
+| ByteArray                                                      | `func get_v() -> ByteArray`               | string                                        | `const res: string = myContract.call(...`                                                                                                              |
+| Tuple                                                          | `func get_v() -> (felt252, u8)`           | Object {"0": bigint, "1": bigint}             | `const res = myContract.call(...` <br /> `const res0: bigint = res["0"];` <br /> `const results: bigint[] = Object.values(res)`                        |
+| Struct                                                         | ` func get_v() -> MyStruct`               | MyStruct = { account: bigint, amount: bigint} | `const res: MyStruct = myContract.call(...`                                                                                                            |
+| complex array                                                  | `func get_v() -> Array<fMyStruct>`        | MyStruct[]                                    | `const res: MyStruct[] = myContract.call(...`                                                                                                          |
 
 If you don't know if your Contract object is interacting with a Cairo 0 or a Cairo 1 contract, you have these methods:
 
@@ -600,9 +631,8 @@ If for any reason (mainly for speed of processing), you want to define yourself 
 Parameters are an array of strings (representing numbers).
 
 ```typescript
-const txH = await myContract.send_tk(['2036735872918048433518', '5130580', '18'], {
-  parseRequest: false,
-});
+const myCalldata = ['2036735872918048433518', '5130580', '18'];
+const txH = await myContract.withOptions({ parseRequest: false }).send_tk(...myCalldata);
 ```
 
 ### parseResponse
@@ -610,38 +640,10 @@ const txH = await myContract.send_tk(['2036735872918048433518', '5130580', '18']
 If for any reason, you want to receive a low-level answer from Starknet, you can use the parseResponse option.
 
 ```typescript
-const result = await myContract.call('get_bals', 100n, { parseResponse: false });
+const result = await myContract.call('get_bals', [100n], { parseResponse: false });
 ```
 
 The answer is an array of strings (representing numbers).
-
-### formatResponse
-
-As seen above, the strings returned by Starknet are not automatically parsed, because ABI does not inform when a contract returns a string.  
-But there is a way to have automatic parsing of a string.
-
-For example, if a contract returns a struct containing a shortString and a longString:
-
-```typescript
-{ name: felt252, description: Array<felt252> }
-```
-
-You can automate the string parsing with:
-
-```typescript
-const formatAnswer = { name: 'string', description: 'string' };
-const result = await myContract.get_text(calldata, {
-  parseRequest: true,
-  parseResponse: true,
-  formatResponse: formatAnswer,
-});
-```
-
-The result will be an object, with 2 strings:
-
-```typescript
-{ name: "Organic", description: "The best way to read a long string!!!" }
-```
 
 ## Tool to learn how to encode/decode
 

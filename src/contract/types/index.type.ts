@@ -11,13 +11,14 @@ import type {
   RawArgsArray,
   Signature,
 } from '../../types/lib';
-import type { PaymasterDetails, UniversalDetails } from '../../account/types/index.type';
+import type { UniversalDetails } from '../../account/types/index.type';
+import type { PaymasterDetails } from '../../plugins/paymaster/types/index.type';
 import type { ProviderInterface } from '../../provider';
 import type { AccountInterface } from '../../account/interface';
-import type { ParsingStrategy } from '../../utils/calldata/parser';
+import type { CairoTypeStrategy, ParsingStrategy } from '../../utils/calldata/parser';
 
-export type AsyncContractFunction<T = any> = (...args: ArgsOrCalldataWithOptions) => Promise<T>;
-export type ContractFunction = (...args: ArgsOrCalldataWithOptions) => any;
+export type AsyncContractFunction<T = any> = (...args: ArgsOrCalldata) => Promise<T>;
+export type ContractFunction = (...args: ArgsOrCalldata) => any;
 
 export type CallResult =
   | {
@@ -29,9 +30,6 @@ export type CallResult =
   | boolean
   | CairoEnum;
 
-// export type ArgsOrCalldata = RawArgsArray | [Calldata] | Calldata;
-// export type ArgsOrCalldataWithOptions = ArgsOrCalldata & ContractOptions;
-
 // RawParamsOrCalldata as args
 export type ArgsOrCalldata =
   // params like (va,vb,vc,vd...)               as args is [va,vb,vc,vd...]
@@ -42,23 +40,6 @@ export type ArgsOrCalldata =
   | [Calldata]
   // calldata is ['0x','0x'...]
   | Calldata;
-
-// RawParamsOrCalldata where each can have an option
-export type ArgsOrCalldataWithOptions =
-  // params like (va,vb,vc,vd..., option)                   as args is [va,vb,vc,vd..., option]
-  // params like (x, option) where x = {a:va,b:vb,c:vc...}  as args is [x, option]
-  // params like (x, option) where x = [va,vb,vc...]        as args is [[x], option]
-  // recursive definition cover all this cases
-  | [...RawArgsArray]
-  | [...RawArgsArray, ContractOptions]
-  // used when called compile that return array of calldata
-  // (calldata, options)                                             as args is [['0x','0x'...], options]
-  | [Calldata]
-  | [Calldata, ContractOptions]
-  // used when separate params compilations
-  // (c,a,l,l,d,a,t,a, options)                                      as args is ['0x','0x'..., options]
-  | [...Calldata]
-  | [...Calldata, ContractOptions];
 
 export type CommonContractOptions = {
   /**
@@ -75,8 +56,13 @@ export type CommonContractOptions = {
 
   /**
    * Custom parsing strategy for request/response processing
+   *
+   * Which of the two shapes applies follows from the abi: a Cairo 1 or Cairo 2 contract is served
+   * by the Cairo type classes and takes a `CairoTypeStrategy` — `cairoTypeStrategy`,
+   * `fastCairoTypeStrategy`, or one of your own built from either. A Cairo 0 contract takes the
+   * older `ParsingStrategy`. Handing over the wrong one raises, rather than being ignored.
    */
-  parsingStrategy?: ParsingStrategy;
+  parsingStrategy?: ParsingStrategy | CairoTypeStrategy;
 };
 
 export type ContractOptions = {
@@ -131,10 +117,8 @@ export type ParsedEvents = Array<ParsedEvent> & {
   getByPath?(path: string): ParsedStruct | null;
 };
 
-// TODO: This should be in formatResponse type
 /**
  * Advance formatting used to get js types data as result
- * @see https://starknet-io.github.io/starknet.js/docs/guides/define_call_message/#formatresponse
  * @example
  * ```typescript
  * // assign custom or existing method to resulting data

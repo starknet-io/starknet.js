@@ -32,6 +32,9 @@ export class MerkleTree {
     leafHashes: string[],
     hashMethod: (a: BigNumberish, b: BigNumberish) => string = computePedersenHash
   ) {
+    if (leafHashes.length === 0) {
+      throw new Error('Cannot build a Merkle tree without leaves');
+    }
     this.hashMethod = hashMethod;
     this.leaves = leafHashes;
     this.root = this.build(leafHashes);

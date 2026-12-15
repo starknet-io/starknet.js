@@ -13,7 +13,7 @@ Your message has to be an array of `BigNumberish`. First, calculate the hash of 
 > If the message does not respect some safety rules of composition, this method could be a way of attack of your smart contract. If you have any doubt, prefer the [EIP712 like method](#sign-and-verify-following-eip712), which is safe, but is also more complicated.
 
 ```typescript
-import { ec, hash, type BigNumberish, type WeierstrassSignatureType } from 'starknet';
+import { ec, hash, stark, type BigNumberish, type WeierstrassSignatureType } from 'starknet';
 
 const privateKey = '0x1234567890987654321';
 const starknetPublicKey = ec.starkCurve.getStarkKey(privateKey);
@@ -103,7 +103,11 @@ const myProvider = new RpcProvider({ nodeUrl: 'http://127.0.0.1:5050/rpc' }); //
 const accountAddress = '0x...'; // account of sender
 
 const msgHash2 = hash.computeHashOnElements(message);
-const result2: Boolean = rpcProvider.verifyMessageInStarknet(msgHash2, signature, accountAddress);
+const result2: Boolean = await myProvider.verifyMessageInStarknet(
+  msgHash2,
+  signature,
+  accountAddress
+);
 console.log('Result (boolean) =', result2);
 ```
 
@@ -249,13 +253,17 @@ import type Transport from '@ledgerhq/hw-transport'; // type for the transporter
 In a Web DAPP, take care that some browsers are not compatible (FireFox, ...), and that the Bluetooth is not working in all cases and in all operating systems.
 
 :::note
-The last version of the Ledger Starknet APP (v2.3.1) supports explained V1 (ETH, Rpc 0.7) & V3 (STRK, Rpc 0.7 & 0.8) transactions & deploy accounts. For a class declaration or a message, you will have to blind sign a hash ; sign only hashes from a code that you trust. Do not forget to enable `Blind signing` in the APP settings.
+The Ledger Starknet APP, from v2.3.1 to v2.4.3, supports explained V1 (ETH, Rpc 0.7) & V3 (STRK, Rpc 0.7 & 0.8) transactions & deploy accounts. For a class declaration or a message, you will have to blind sign a hash ; sign only hashes from a code that you trust. Do not forget to enable `Blind signing` in the APP settings.
 :::
+
+The Ledger signers are imported from `starknet/ledger` (their [API](../../API/ledger/index.md)).
+Importing them from `starknet` still works in v11, but it is deprecated.
 
 For example, for a Node script:
 
 ```typescript
 import TransportNodeHid from '@ledgerhq/hw-transport-node-hid';
+import { LedgerSigner231 } from 'starknet/ledger';
 const myLedgerTransport: Transport = await TransportNodeHid.create();
 const myLedgerSigner = new LedgerSigner231(myLedgerTransport, 0);
 const pubK = await myLedgerSigner.getPubKey();
@@ -294,13 +302,19 @@ console.log('version=', appVersion);
 You also have in Starknet.js a signer for the old v1.1.1 Ledger Starknet APP.
 
 ```typescript
+import { LedgerSigner111 } from 'starknet/ledger';
 const myLedgerSigner = new LedgerSigner111(myLedgerTransport, 0);
 ```
 
 If you want to use the accounts created with the v1.1.1, using the v2.3.1 signer:
 
 ```typescript
+import { LedgerSigner231, getLedgerPathBuffer111 } from 'starknet/ledger';
 const myLedgerSigner = new LedgerSigner231(myLedgerTransport, 0, undefined, getLedgerPathBuffer111);
 ```
 
 :::
+
+## Post-quantum signature
+
+To sign with Falcon-512 or SLH-DSA, signatures designed to resist quantum computers, see [Post-quantum accounts (Falcon-512, SLH-DSA)](./postQuantum.md).

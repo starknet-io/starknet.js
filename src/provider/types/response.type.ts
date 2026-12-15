@@ -9,7 +9,7 @@ import {
   IsSucceeded,
   IsType,
   PRE_CONFIRMED_BLOCK_WITH_TX_HASHES,
-  RPCSPEC0104,
+  RPCSPEC0105,
   TransactionReceipt,
 } from '../../types/api';
 
@@ -62,7 +62,7 @@ export type DeclareContractResponse = DeclaredTransaction;
 
 export type CallContractResponse = string[];
 
-export type StorageResponse = RPCSPEC0104.STORAGE_RESULT;
+export type StorageResponse = RPCSPEC0105.STORAGE_RESULT;
 
 export type Nonce = string;
 
@@ -82,6 +82,8 @@ export type PreConfirmedStateUpdate = PRE_CONFIRMED_STATE_UPDATE;
 export type StateUpdate = STATE_UPDATE;
 export type StateUpdateResponse = StateUpdate | PreConfirmedStateUpdate;
 
+// Cairo 0 specific: when Cairo 0 support is dropped, keep LegacyContractClass in this union only
+// if Starknet still returns Cairo 0 classes; otherwise remove it.
 /**
  * Standardized type
  *
@@ -92,5 +94,4 @@ export type StateUpdateResponse = StateUpdate | PreConfirmedStateUpdate;
  * CompiledSierra without '.sierra_program_debug_info'
  */
 export type ContractClassResponse =
-  | LegacyContractClass
-  | Omit<CompiledSierra, 'sierra_program_debug_info'>;
+  LegacyContractClass | Omit<CompiledSierra, 'sierra_program_debug_info'>;

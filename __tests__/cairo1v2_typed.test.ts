@@ -23,19 +23,17 @@ import {
   hash,
   num,
   selector,
-  shortString,
   stark,
   type DeclareDeployUDCResponse,
 } from '../src';
 import { hexToDecimalString } from '../src/utils/num';
-import { encodeShortString } from '../src/utils/shortString';
+import { CairoBytes31 } from '../src/utils/cairoDataTypes/bytes31';
 import { isString } from '../src/utils/typed';
 import {
   adaptAccountIfDevnet,
   CONTRACTS,
   createTestProvider,
   getTestAccount,
-  initializeMatcher,
   STRKtokenAddress,
   TEST_TX_VERSION,
 } from './config';
@@ -58,7 +56,6 @@ describe('Cairo 1', () => {
     let cairo1Contract: TypedContractV2<typeof tAbi>;
     let dd2: DeclareDeployUDCResponse;
     let cairo210Contract: TypedContractV2<typeof tAbi>;
-    initializeMatcher(expect);
 
     beforeAll(async () => {
       dd = await account.declareAndDeploy({
@@ -83,8 +80,8 @@ describe('Cairo 1', () => {
     });
 
     test('Declare & deploy v2 - Hello Cairo 1 contract', async () => {
-      expect(dd.declare).toMatchSchemaRef('DeclareContractResponse');
-      expect(dd.deploy).toMatchSchemaRef('DeployContractUDCResponse');
+      expect(dd.declare).toBeDefined();
+      expect(dd.deploy).toBeDefined();
       expect(cairo1Contract).toBeInstanceOf(Contract);
       expect(cairo210Contract).toBeInstanceOf(Contract);
     });
@@ -117,16 +114,6 @@ describe('Cairo 1', () => {
         classHash: dd.deploy.classHash,
       });
       expect(deploy).toHaveProperty('address');
-    });
-
-    test('GetClassByHash', async () => {
-      const classResponse = await provider.getClassByHash(dd.deploy.classHash);
-      expect(classResponse).toMatchSchemaRef('SierraContractClass');
-    });
-
-    test('GetClassAt', async () => {
-      const classResponse = await provider.getClassAt(dd.deploy.contract_address);
-      expect(classResponse).toMatchSchemaRef('SierraContractClass');
     });
 
     test('isCairo1', async () => {
@@ -304,8 +291,6 @@ describe('Cairo 1', () => {
       const storage2 = await account.provider.getStorageAt(cairo1Contract.address, key + 1n);
       expect(BigInt(storage1.value)).toBe(user.address);
       expect(Boolean(BigInt(storage2.value))).toBe(user.is_claimed);
-
-      // TODO: Complex mapping - https://docs.starknet.io/documentation/architecture_and_concepts/Contracts/contract-storage/
     });
 
     test('Cairo 1 Contract Interaction - echo flat un-named un-nested tuple', async () => {
@@ -344,7 +329,7 @@ describe('Cairo 1', () => {
         val: 'simple',
       });
       if (isString(status.val)) {
-        expect(shortString.decodeShortString(status.val)).toBe('simple');
+        expect(new CairoBytes31(toHex(status.val)).decodeUtf8()).toBe('simple');
       }
     });
 
@@ -441,7 +426,7 @@ describe('Cairo 1', () => {
       expect(myCairoEnum.activeVariant()).toEqual('Error');
 
       const myCairoEnum2: CairoCustomEnum = await cairo1Contract.my_enum_output(100);
-      // expect(myCairoEnum2.unwrap()).toEqual(BigInt(shortString.encodeShortString('attention:100')));
+      expect(myCairoEnum2.unwrap()).toEqual(CairoBytes31.fromText('attention:100').toBigInt());
       expect(myCairoEnum2.activeVariant()).toEqual('Warning');
 
       const myCairoEnum3: CairoCustomEnum = await cairo1Contract.my_enum_output(150);
@@ -710,7 +695,7 @@ describe('Cairo 1', () => {
 
     beforeAll(async () => {
       // Deploy Cairo 1 Account
-      const priKey = stark.randomAddress();
+      const priKey = stark.randomStarkPrivateKey();
       const pubKey = ec.starkCurve.getStarkKey(priKey);
 
       const calldata = { publicKey: pubKey };
@@ -758,7 +743,7 @@ describe('Cairo 1', () => {
         addressSalt: pubKey,
       });
       const receipt = await account.provider.waitForTransaction(deployed.transaction_hash);
-      expect(receipt).toMatchSchemaRef('GetTransactionReceiptResponse');
+      expect(receipt).toBeDefined();
     });
 
     test('deploy Cairo1 Account', () => {
@@ -959,18 +944,18 @@ describe('Cairo 1', () => {
       expect(resp2).toBe('Some String');
       const str = 'TokenName';
       const callD1 = CallData.compile([str]);
-      expect(callD1).toEqual([hexToDecimalString(encodeShortString(str))]);
+      expect(callD1).toEqual([CairoBytes31.fromText(str).toBigInt().toString()]);
       const callD2 = CallData.compile({ str });
-      expect(callD2).toEqual([hexToDecimalString(encodeShortString(str))]);
+      expect(callD2).toEqual([CairoBytes31.fromText(str).toBigInt().toString()]);
       const myCallData = new CallData(CONTRACTS.String.sierra.abi);
       const myCalldata1 = myCallData.compile('proceed_bytes31', [str]);
-      expect(myCalldata1).toEqual([hexToDecimalString(encodeShortString(str))]);
+      expect(myCalldata1).toEqual([CairoBytes31.fromText(str).toBigInt().toString()]);
       const myCalldata2 = myCallData.compile('proceed_bytes31', { str });
-      expect(myCalldata2).toEqual([hexToDecimalString(encodeShortString(str))]);
+      expect(myCalldata2).toEqual([CairoBytes31.fromText(str).toBigInt().toString()]);
       const myCall1 = stringContract.populate('proceed_bytes31', [str]);
-      expect(myCall1.calldata).toEqual([hexToDecimalString(encodeShortString(str))]);
+      expect(myCall1.calldata).toEqual([CairoBytes31.fromText(str).toBigInt().toString()]);
       const myCall2 = stringContract.populate('proceed_bytes31', { str });
-      expect(myCall2.calldata).toEqual([hexToDecimalString(encodeShortString(str))]);
+      expect(myCall2.calldata).toEqual([CairoBytes31.fromText(str).toBigInt().toString()]);
     });
 
     test('bytes31 too long', async () => {

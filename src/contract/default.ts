@@ -32,7 +32,7 @@ import type { AccountInterface } from '../account/interface';
 import type { ProviderInterface } from '../provider/interface';
 import assert from '../utils/assert';
 import { cairo, CallData } from '../utils/calldata';
-import { createAbiParser, ParsingStrategy } from '../utils/calldata/parser';
+import { createAbiParser, type CairoTypeStrategy, ParsingStrategy } from '../utils/calldata/parser';
 import {
   getAbiEvents,
   parseEvents as parseRawEvents,
@@ -44,6 +44,12 @@ import { logger } from '../global/logger';
 import { RpcProvider } from '../provider/rpc';
 import { getCompiledCalldata } from '../utils/transaction';
 import { extractAbi, parseContract } from '../utils/provider';
+import { compileConstructorCalldata } from '../deployer/compileConstructorCalldata';
+
+// The paymaster methods of an account come from the paymaster plugin. Without the plugin, a
+// paymaster option of a contract method cannot work: say so, instead of "is not a function".
+const NO_PAYMASTER_MESSAGE =
+  'This account has no paymaster methods: add paymasterPlugin() to its plugins, or set its paymaster option.';
 
 export type TypedContractV2<TAbi extends AbiKanabi> = AbiWanTypedContract<TAbi> & Contract;
 
@@ -137,11 +143,24 @@ export class Contract implements ContractInterface {
 
   readonly [key: string]: AsyncContractFunction | any;
 
-  private callData: CallData;
+  /**
+   * The `CallData` this contract serializes and reads through.
+   *
+   * Reachable because it is the end of a chain whose every other link is: building a Cairo type
+   * over one of this contract's own types — a struct, a custom enum — takes the strategies the abi
+   * parser assembled, and this is the only way to them. Rebuilding a `CallData` from `abi` is not
+   * the same thing: a strategy given to this contract would be lost on the way.
+   *
+   * ```typescript
+   * const strategies = myContract.callData.parser.parsingStrategies;
+   * const points = new CairoArray(list, 'core::array::Array::<my::Point>', strategies);
+   * ```
+   */
+  public callData: CallData;
 
   public withOptionsProps?: WithOptions;
 
-  private parsingStrategy?: ParsingStrategy;
+  private parsingStrategy?: ParsingStrategy | CairoTypeStrategy;
 
   /**
    * Get the provider from providerOrAccount
@@ -192,7 +211,6 @@ export class Contract implements ContractInterface {
    *  - parser?: Abi parser (optional, default createAbiParser(options.abi))
    */
   constructor(options: ContractOptions) {
-    // TODO: REFACTOR: move from legacy format and add support for legacy format
     // Must have params
     this.parsingStrategy = options.parsingStrategy;
     const parser = createAbiParser(options.abi, options.parsingStrategy);
@@ -369,13 +387,13 @@ export class Contract implements ContractInterface {
 
     if (isAccount(this.providerOrAccount!)) {
       if (restInvokeOptions.paymasterDetails) {
-        const myCall: Call = {
-          contractAddress: this.address,
-          entrypoint: method,
-          calldata: args,
-        };
+        assert(
+          typeof this.providerOrAccount.executePaymasterTransaction === 'function',
+          NO_PAYMASTER_MESSAGE
+        );
+        // Send the calldata compiled with the abi, as execute() does below, not the raw arguments.
         return this.providerOrAccount.executePaymasterTransaction(
-          [myCall],
+          [invocation],
           restInvokeOptions.paymasterDetails,
           restInvokeOptions.maxFeeInGasToken
         );
@@ -429,13 +447,13 @@ export class Contract implements ContractInterface {
 
     if (isAccount(this.providerOrAccount!)) {
       if (estimateDetails.paymasterDetails) {
-        const myCall: Call = {
-          contractAddress: this.address,
-          entrypoint: method,
-          calldata: args,
-        };
+        assert(
+          typeof this.providerOrAccount.estimatePaymasterTransactionFee === 'function',
+          NO_PAYMASTER_MESSAGE
+        );
+        // Send the calldata compiled with the abi (see populate), not the raw arguments.
         return this.providerOrAccount.estimatePaymasterTransactionFee(
-          [myCall],
+          [invocation],
           estimateDetails.paymasterDetails
         );
       }
@@ -471,6 +489,8 @@ export class Contract implements ContractInterface {
     );
   }
 
+  // Cairo 0 specific: when Cairo 0 support is dropped, remove this method.
+  // A Contract can then only hold a Cairo 1 abi.
   public isCairo1(): boolean {
     return cairo.isCairo1Abi(this.abi);
   }
@@ -562,14 +582,18 @@ export class Contract implements ContractInterface {
         abi = deployParams.abi;
       }
 
-      // Deploy the contract using the provided classHash
+      // Deploy the contract using the provided classHash. parseRequest false: the parameters are
+      // not read with the abi, the calldata is only flattened as given, then the deployer reads
+      // these felts back with the abi, and refuses them if they do not match.
       const deployResult = await account.deployContract(
         {
           classHash,
-          constructorCalldata: deployParams.constructorCalldata,
+          constructorCalldata: parseRequest
+            ? deployParams.constructorCalldata
+            : compileConstructorCalldata(deployParams.constructorCalldata),
           salt: deployParams.salt,
           unique: deployParams.unique,
-          abi: parseRequest ? abi : undefined,
+          abi,
         },
         details
       );
@@ -581,18 +605,20 @@ export class Contract implements ContractInterface {
         parseRequest?: boolean;
       };
       const contract = await parseContract(declareParams.contract);
-      abi = declareParams.abi ? declareParams.abi : extractAbi(contract);
+      // The abi always comes from `contract`. A given `abi` is passed on as is:
+      // declareAndDeploy ignores it and warns.
+      abi = extractAbi(contract);
+      // parseRequest false: the parameters are not read with the abi, the calldata is only
+      // flattened as given. declareAndDeploy then reads these felts back with the abi of
+      // `contract`, and refuses them if they do not match.
+      const constructorCalldata = parseRequest
+        ? declareParams.constructorCalldata
+        : compileConstructorCalldata(declareParams.constructorCalldata);
 
       const {
         declare: { class_hash },
         deploy: { contract_address: deployed_address },
-      } = await account.declareAndDeploy(
-        {
-          ...declareParams,
-          abi: parseRequest ? abi : undefined,
-        },
-        details
-      );
+      } = await account.declareAndDeploy({ ...declareParams, constructorCalldata }, details);
       classHash = class_hash.toString();
       contract_address = deployed_address;
     }

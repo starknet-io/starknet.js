@@ -1,4 +1,3 @@
-import { StarknetChainId } from '../../global/constants';
 import { weierstrass } from '../../utils/ec';
 import { EDataAvailabilityMode, ETransactionType, SUBSCRIPTION_BLOCK_ID } from '../api';
 import { CairoEnum } from '../cairoEnum';
@@ -10,10 +9,25 @@ import {
   TransactionFinalityStatus,
 } from '../../provider/types/spec.type';
 
-export type WeierstrassSignatureType = weierstrass.SignatureType;
+export type WeierstrassSignatureType = weierstrass.ECDSASignature;
 export type ArraySignatureType = string[];
 export type Signature = ArraySignatureType | WeierstrassSignatureType;
 
+/**
+ * A number, in any of the three forms JavaScript carries one : a `number`, a `bigint`, or a
+ * `string` spelling it in decimal or in `0x` hexadecimal.
+ *
+ * The type itself accepts any string ; `num.isBigNumberish` is the check made at runtime. A number
+ * or a bigint may be negative, whereas a string is unsigned : `'-1'` is text to the library, except
+ * for the signed integer types `i8` to `i128`, which read it as -1.
+ * @example
+ * ```typescript
+ * const decimals: BigNumberish = 18;
+ * const amount: BigNumberish = 10n ** 18n;
+ * // the selector of balanceOf
+ * const selector: BigNumberish = '0x2e4263afad30923c891518314c3c95dbe830a16874e8abc5777a9a20b54c76e';
+ * ```
+ */
 export type BigNumberish = string | number | bigint;
 
 export type ByteArray = {
@@ -93,7 +107,14 @@ export type UniversalDeployerContractPayload = {
   salt?: string;
   unique?: boolean;
   constructorCalldata?: RawArgs;
-  abi?: Abi; // TODO: check chain of usage in Account
+  /**
+   * Abi of the contract to deploy. When given, the constructor calldata is checked against it:
+   * parameters are compiled with it, felts already compiled are read back and written again
+   * with it. Without it, the calldata is not checked: it is flattened as given, an object in the
+   * order of its keys, and plain JS values of compound types (a text for a `ByteArray`, a number
+   * for a `u256`) are not written the way the constructor reads them.
+   */
+  abi?: Abi;
 };
 
 export type DeployAccountContractPayload = {
@@ -118,7 +139,11 @@ type BaseDeclareContractPayload = {
   contract: CompiledContract | string; // TODO: check if description is ok
   /**
    * Class hash of the contract. Optional optimization - if not provided,
-   * it will be computed from the contract
+   * it will be computed from the contract.
+   *
+   * `declare` and `declareIfNot` use a given value as is, without checking it against
+   * `contract`, to save time: a wrong value makes the declaration fail, or makes `declareIfNot`
+   * take another class for this one. `declareAndDeploy` checks it, and refuses a wrong value.
    */
   classHash?: string;
 };
@@ -161,8 +186,14 @@ export type CompleteDeclareContractPayload = {
   compiledClassHash: string;
 };
 
-export type DeclareAndDeployContractPayload = Omit<UniversalDeployerContractPayload, 'classHash'> &
-  DeclareContractPayload;
+export type DeclareAndDeployContractPayload = Omit<
+  UniversalDeployerContractPayload,
+  'classHash' | 'abi'
+> &
+  DeclareContractPayload & {
+    /** @deprecated Ignored: the ABI is taken from `contract`. Will be removed in v12. */
+    abi?: Abi;
+  };
 
 export type DeclareContractTransaction = {
   contract: ContractClass;
@@ -186,12 +217,13 @@ export type Invocation = CallDetails & {
 
 export type Call = CallDetails & { entrypoint: string };
 
+// Cairo 0 specific: when Cairo 0 support is dropped, keep the '0' of CairoVersion and
+// CompilerVersion only if Starknet still holds Cairo 0 contracts; otherwise remove it.
 export type CairoVersion = '0' | '1' | undefined;
 export type CompilerVersion = '0' | '1' | '2' | undefined;
 
 export type InvocationsDetails = {
   nonce?: BigNumberish;
-  maxFee?: BigNumberish;
   version?: BigNumberish;
 } & Partial<V3TransactionDetails>;
 
@@ -210,19 +242,8 @@ export type V3TransactionDetails = {
   proof?: string;
 };
 
-/**
- * Contain all additional details params
- */
-export type Details = {
-  nonce: BigNumberish;
-  maxFee: BigNumberish;
-  version: BigNumberish;
-  chainId: StarknetChainId;
-};
-
 export type InvocationsDetailsWithNonce =
-  | (InvocationsDetails & { nonce: BigNumberish })
-  | V3TransactionDetails;
+  (InvocationsDetails & { nonce: BigNumberish }) | V3TransactionDetails;
 
 /**
  * new statuses are defined by props: finality_status and execution_status
@@ -313,6 +334,8 @@ export type Invocations = Array<
   | ({ type: typeof ETransactionType.INVOKE } & OptionalPayload<AllowArray<Call>>)
 >;
 
+// Cairo 0 specific: when Cairo 0 support is dropped, remove this type.
+// Only requestParser.ts uses it.
 export type Tupled = { element: any; type: string };
 
 export type Args = {
@@ -329,7 +352,7 @@ export type waitForTransactionOptions = {
    */
   lifeCycleRetries?: number;
   /**
-   * Define the number of retries before throwing an error
+   * Limit status polling, including pending statuses, and receipt retries.
    */
   retries?: number;
   /**
@@ -380,7 +403,12 @@ export type getEstimateFeeBulkOptions = {
 export type ContractVersion = {
   /** version of the cairo language */
   cairo: CairoVersion;
-  /** version of the cairo compiler used to compile the contract */
+  /**
+   * Major version of the Cairo compiler used to compile the contract ('0' for Cairo 0).
+   * `undefined` when unknown: for example with the option `compiler: false` of
+   * `getContractVersion`, or for a compiler that this version of starknet.js does not know yet,
+   * such as a future 3.x.
+   */
   compiler: CompilerVersion;
 };
 

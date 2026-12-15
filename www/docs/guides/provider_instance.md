@@ -8,6 +8,16 @@ sidebar_position: 4
 
 The `RpcProvider` object connects your DAPP to the network.
 
+As the diagram shows, a provider is the result of two independent choices:
+
+- **the RPC spec version** your node speaks, which selects the channel — 0.9 or 0.10;
+- **the transport** that carries the JSON-RPC envelopes — HTTP or WebSocket.
+
+The two are orthogonal: the same channel code runs over either transport. `RpcProvider` uses HTTP
+and is the default. [`WebSocketProvider`](#requests-and-subscriptions-over-websocket) puts requests
+and subscriptions on a single socket — and a socket is the only thing that can carry subscriptions,
+which is the reason to open one.
+
 The first thing to do is to define which network you want to interact with (Mainnet, Testnet, Devnet, ...).
 
 Then you need to select a node. A node is a safe way to connect with the Starknet blockchain. You can use:
@@ -35,16 +45,19 @@ console.log('RPC version =', resp);
 
 The Starknet.js version must align with the RPC version supported by the chosen node as shown below:
 
-| RPC spec version of your node | Starknet.js version to use            |
-| :---------------------------: | ------------------------------------- |
-|            v0.7.x             | Starknet.js v6.24.1 or v7.6.4         |
-|            v0.8.x             | Starknet.js v7.6.4 or v8.9.2          |
-|            v0.9.x             | Starknet.js v8.9.2, v9.4.2 or v10.8.0 |
-|            v0.10.0            | Starknet.js v9.4.2 or v10.8.0         |
-|            v0.10.1            | Not supported                         |
-|            v0.10.2            | Starknet.js v10.8.0                   |
-|            v0.10.3            | Starknet.js v10.8.0                   |
-|            v0.10.4            | Starknet.js v10.8.0                   |
+| RPC spec version of your node | Starknet.js version to use                     |
+| :---------------------------: | ---------------------------------------------- |
+|            v0.7.x             | Starknet.js v6.24.1 or v7.6.4                  |
+|            v0.8.x             | Starknet.js v7.6.4 or v8.9.2                   |
+|            v0.9.x             | Starknet.js v8.9.2, v9.4.2, v10.8.0 or v11.7.0 |
+|            v0.10.0            | Starknet.js v9.4.2, v10.8.0 or v11.7.0         |
+|            v0.10.1            | Not supported                                  |
+|            v0.10.2            | Starknet.js v10.8.0 or v11.7.0                 |
+|            v0.10.3            | Starknet.js v10.8.0 or v11.7.0                 |
+|            v0.10.4            | Starknet.js v10.8.0 or v11.7.0                 |
+|            v0.10.5            | Starknet.js v11.7.0 (1)                        |
+
+(1) Starknet.js v10.8.0 also works with a v0.10.5 node, because this revision changes nothing in the RPC. But `RpcProvider.create()` logs a warning, and `provider.setUpSpecVersion()` throws an error.
 
 :::note
 
@@ -69,8 +82,9 @@ import { RpcProvider } from 'starknet';
 | -----------------------: | :---------------: | :---------------: |
 |                  Alchemy |        No         | v0_8, v0_9, v0_10 |
 |                      Zan | v0_8, v0_9, v0_10 | v0_8, v0_9, v0_10 |
+|      Starknet Foundation | v0_8, v0_9, v0_10 |        N/A        |
 |                   Infura |        No         |       v0_8        |
-|                     Lava |    v0_8, v0_9     |       v0_8        |
+|                     Lava |   Not available   |    v0_8, v0_9     |
 | Local Pathfinder v0.22.6 | v0_8, v0_9, v0_10 |        N/A        |
 |       Local Juno v0.16.3 | v0_8, v0_9, v0_10 |        N/A        |
 
@@ -80,6 +94,7 @@ import { RpcProvider } from 'starknet';
 | -----------------------: | :---------------: | :---------------: |
 |                  Alchemy |        No         | v0_8, v0_9, v0_10 |
 |                      Zan | v0_8, v0_9, v0_10 | v0_8, v0_9, v0_10 |
+|      Starknet Foundation | v0_8, v0_9, v0_10 |        N/A        |
 |                   Infura |        No         |       v0_8        |
 |                     Lava |   Not available   |   Not available   |
 | Local Pathfinder v0.22.6 | v0_8, v0_9, v0_10 |        N/A        |
@@ -96,9 +111,12 @@ import { RpcProvider } from 'starknet';
 
 :::note
 
-- This status has been verified 22/jun/2026.
+- This status has been verified 22/jun/2026, except for Lava on Mainnet (verified 09/oct/2026).
+- Starknet Foundation public nodes: `https://mainnet.nodes.starknet.org/rpc/v0_10` and `https://sepolia.nodes.starknet.org/rpc/v0_10` (verified 02/nov/2026).
+- Starknet Foundation public nodes are limited to 600 requests per minute per IP (about 10 per second, with bursts up to 60). Requests over the limit get an HTTP 429 response.
 - Zan public node is limited to 15 calls per second, and has also monthly limitation.
-- The Lava Sepolia Testnet public node is no longer available.
+- The Lava public nodes are no longer available. To use Lava, create a free account on [gateway.lavanet.xyz](https://gateway.lavanet.xyz) to get an API key.
+- With a Lava API key, add `/rpc/v0_8` or `/rpc/v0_9` at the end of the URL to get this RPC version. `/rpc/v0_10` is ignored. Without any ending, the RPC version can change at each request.
 
 :::
 
@@ -144,13 +162,10 @@ const providerZanMainnet = new RpcProvider({
 const providerAlchemyMainnet = new RpcProvider({
   nodeUrl: 'https://starknet-mainnet.g.alchemy.com/starknet/version/rpc/v0_10/' + alchemyKey,
 });
-// Lava node RPC 0.8.1 for Mainnet:
+// Lava node RPC 0.9.0 for Mainnet (0.8 also available).
+// Keep the '/rpc/v0_9' at the end. Without it, Lava picks a random RPC version for each request:
 const providerMainnetLava = new RpcProvider({
-  nodeUrl: 'https://g.w.lavanet.xyz:443/gateway/strk/rpc-http/' + lavaMainnetKey,
-});
-// Public Lava node RPC 0.9.0 for Mainnet (0.8 also available):
-const providerLavaMainnet = new RpcProvider({
-  nodeUrl: 'https://rpc.starknet.lava.build/rpc/v0_9',
+  nodeUrl: 'https://g.w.lavanet.xyz:443/gateway/strk/rpc-http/' + lavaMainnetKey + '/rpc/v0_9',
 });
 ```
 
@@ -193,7 +208,7 @@ const providerZanSepoliaTestnet2 = new RpcProvider({
 
 ### Pathfinder
 
-For a local [Pathfinder](https://github.com/eqlabs/pathfinder) node:
+For a local [Pathfinder](https://github.com/software-mansion/pathfinder) node:
 
 ```typescript
 const myProvider = new RpcProvider({ nodeUrl: '127.0.0.1:9545/rpc/v0_10' });
@@ -221,14 +236,87 @@ const myProvider = new RpcProvider({ nodeUrl: 'http://127.0.0.1:6060/v0_10' });
 Example of a connection to a local development node, with starknet-devnet:
 
 ```typescript
-// For RPC 0.10.x (starknet-devnet v0.8.2)
+// For RPC 0.10.x (starknet-devnet v0.10.0)
 const myProvider = new RpcProvider({ nodeUrl: 'http://127.0.0.1:5050/rpc' });
 
-// For RPC 0.9.0 (starknet-devnet v0.6.1)
+// For RPC 0.9.x (starknet-devnet v0.6.1)
 const myProvider = new RpcProvider({ nodeUrl: 'http://127.0.0.1:5050/rpc' });
 ```
 
 > If you customized the host or port during starknet-devnet initialization, adapt the script accordingly.
+
+## Requests and subscriptions over WebSocket
+
+`RpcProvider` sends every request over HTTP, and that stays the right default. `WebSocketProvider`
+is the variant that keeps one socket open and uses it for both requests and subscriptions:
+
+```typescript
+import { WebSocketProvider } from 'starknet';
+
+const myProvider = new WebSocketProvider({
+  nodeUrl: 'wss://your-starknet-node/rpc/v0_10',
+});
+
+// The usual provider surface, unchanged:
+const blockNumber = await myProvider.getBlockNumber();
+
+// Plus the subscriptions, on the same connection:
+const sub = await myProvider.subscriptions.subscribeNewHeads();
+sub.on((header) => console.log('New block', header.block_number));
+```
+
+It **is** an `RpcProvider`, so `Account` and `Contract` accept it without knowing the difference:
+
+```typescript
+const myAccount = new Account({ provider: myProvider, address, signer: privateKey });
+```
+
+Like `RpcProvider.create()`, `WebSocketProvider.create()` asks the node which spec version it speaks
+and builds the matching channels, at the cost of one round trip:
+
+```typescript
+const myProvider = await WebSocketProvider.create({
+  nodeUrl: 'wss://your-starknet-node/rpc/v0_10',
+});
+```
+
+Unlike an HTTP provider, it holds an open connection, so release it when you are done:
+
+```typescript
+myProvider.dispose();
+```
+
+The WebSocket address is rarely the HTTP one with a `wss://` scheme — the port and path depend on
+the node. See [WebSocket endpoints](./websocket_channel.md#websocket-endpoints) for working
+examples, and the [WebSocket guide](./websocket_channel.md) for subscriptions, reconnection and
+connection sharing.
+
+### Choosing HTTP or WebSocket
+
+**Subscriptions need a WebSocket.** A node only pushes new blocks, events or transaction status over
+a socket. Any application that reacts to the chain instead of polling it needs one, and this is the
+decisive argument — the reason `WebSocketProvider` exists at all.
+
+**One connection instead of two.** Once the socket is open for subscriptions, sending the requests
+through it as well spares you a second, parallel connection to the same node.
+
+**It is also faster, moderately.** On a realistic transaction workload, the starknet.js test suite
+runs about 6 % faster over WebSocket than over HTTP, at identical code and assertions. The figure
+comes from a paired comparison — every file run twice in the same CI job, against the same node,
+once per transport — repeated on Juno and Pathfinder, in RPC 0.9 and 0.10. All four runs agree in
+direction, between 4 % and 8 %. Keep the effect in proportion: most of that time is spent waiting
+for the chain, which no transport can accelerate, so the gain is diluted. It is a welcome bonus,
+not a reason to switch.
+
+**What HTTP gives you in exchange is having nothing to manage**: no connection state, no
+reconnection, no lifecycle. A socket can drop, it is subject to per-node limits (connections per IP,
+simultaneous subscriptions, maximum socket lifetime), and it cannot be serialized into a store or
+into React state. In a browser it also buys less than it looks for requests alone, since HTTP/2
+keep-alive already amortizes connection setup.
+
+So: **HTTP by default, WebSocket when you subscribe.** A third setup stays perfectly sensible if you
+prefer it — an `RpcProvider` over HTTP for the requests, and a `WebSocketChannel` alongside for the
+subscriptions only.
 
 ## Batch JSON-RPC
 

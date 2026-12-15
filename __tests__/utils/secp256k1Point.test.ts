@@ -14,9 +14,9 @@ describe('secp256k1Point cairo type test', () => {
       myCallDataAccount.compile('constructor', {
         public_key: point,
       });
-    }).toThrow(
-      'Validate: arg public_key must be core::starknet::secp256k1::Secp256k1Point : a 512 bits number.'
-    );
+      // the message is CairoSecp256k1Point's own now: the class is what refuses the value, where
+      // a separate validation pass used to speak first
+    }).toThrow('input is bigger than SECP256K1_POINT_MAX');
   });
 
   test('secp256k1Point compile', () => {
@@ -30,6 +30,18 @@ describe('secp256k1Point cairo type test', () => {
         '0x212f80be5048bff926ba791c17541c92',
         '0xf6c87f51d5224d73d118765cb19d7565',
       ])
+    );
+  });
+
+  test('secp256k1Point not on the curve', () => {
+    // (1, 1) : 1^2 is not 1^3 + 7, so the account constructor would refuse it
+    const point = `0x${'1'.padStart(64, '0')}${'1'.padStart(64, '0')}`;
+    expect(() => {
+      myCallDataAccount.compile('constructor', {
+        public_key: point,
+      });
+    }).toThrow(
+      'Secp256k1Point: this point is not on the secp256k1 curve (y^2 must equal x^3 + 7 modulo p), so a contract would refuse it'
     );
   });
 

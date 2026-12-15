@@ -1,9 +1,9 @@
 import { keccak } from '@scure/starknet';
-import { keccak_256 } from '@noble/hashes/sha3';
-import { bytesToHex } from '@noble/curves/abstract/utils';
+import { keccak_256 } from '@noble/hashes/sha3.js';
+import { bytesToHex } from '@noble/curves/utils.js';
 import { MASK_250 } from '../../global/constants';
 import { BigNumberish } from '../../types';
-import { addHexPrefix, removeHexPrefix, utf8ToArray } from '../encode';
+import { addHexPrefix, removeHexPrefix, utf8ToUint8Array } from '../encode';
 import { hexToBytes, isHex, isStringWholeNumber, toHex } from '../num';
 import { isBigInt, isNumber } from '../typed';
 
@@ -32,12 +32,12 @@ export function keccakBn(value: BigNumberish): string {
  * @returns format: hex-string
  */
 function keccakHex(str: string): string {
-  return addHexPrefix(keccak(utf8ToArray(str)).toString(16));
+  return addHexPrefix(keccak(utf8ToUint8Array(str)).toString(16));
 }
 
 /**
  * Calculate the BigInt Starknet Keccak hash for a given string
- * [Reference](https://github.com/starkware-libs/cairo-lang/blob/master/src/starkware/starknet/public/abi.py#L38)
+ * [Reference](https://docs.starknet.io/learn/protocol/cryptography#starknet-keccak)
  *
  * @param str value to hash
  * @returns BigInt Keccak hash
@@ -55,7 +55,7 @@ export function starknetKeccak(str: string): bigint {
 
 /**
  * Calculate the hex-string selector for a given abi function name
- * [Reference](https://github.com/starkware-libs/cairo-lang/blob/master/src/starkware/starknet/public/abi.py#L46)
+ * [Reference](https://www.starknet.io/cairo-book/ch102-01-contract-class-abi.html#function-selector)
  *
  * @param funcName abi function name
  * @returns hex-string selector
@@ -71,16 +71,20 @@ export function getSelectorFromName(funcName: string) {
 }
 
 /**
- * Calculate the hex-string selector from a given abi function name or of any representation of number.
+ * Calculate the hex-string selector from an abi function name, or from any representation of a number
  *
+ * The result has the form that a node expects for a felt: it starts with `0x`,
+ * its letters are lowercase, and it has no leading zero.
+ * For example, `'0X1F'` and `'0x001f'` both give `'0x1f'`.
  * @param value ascii-string | hex-string | dec-string | number | BigInt
  * @returns hex-string selector
+ * @throws {Error} when `value` is `'0x'`, which has no digit
  * @example
  * ```typescript
  * const selector1: string = getSelector("myFunction");
  * // selector1 = "0xc14cfe23f3fa7ce7b1f8db7d7682305b1692293f71a61cc06637f0d8d8b6c8"
  *
- * const selector2: string = getSelector("0x123abc");
+ * const selector2: string = getSelector("0X00123ABC");
  * // selector2 = "0x123abc"
  *
  * const selector3: string = getSelector("123456");
@@ -88,11 +92,15 @@ export function getSelectorFromName(funcName: string) {
  *
  * const selector4: string = getSelector(123456n);
  * // selector4 = "0x1e240"
+ *
+ * const selector5: string = getSelector("0x");
+ * // throws Error: Invalid input: '0x' holds no hexadecimal digit
  * ```
  */
 export function getSelector(value: string | BigNumberish) {
   if (isNumber(value) || isBigInt(value)) return toHex(value);
-  if (isHex(value)) return value;
+  // normalized as a node expects a felt: '0X1F' and '0x001f' give '0x1f', '0x' is refused
+  if (isHex(value)) return toHex(value);
   if (isStringWholeNumber(value)) return toHex(value);
   return getSelectorFromName(value);
 }

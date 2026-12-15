@@ -1,4 +1,4 @@
-import { RPC09, RPC0102, RPC0103, RPC0104 } from '../channel';
+import { RPC09, RPC0102, RPC0103, RPC0104, RPC0105 } from '../channel';
 import { config } from '../global/config';
 import { SupportedRpcVersion, type SupportedRpcVersion0_10 } from '../global/constants';
 import { logger } from '../global/logger';
@@ -34,10 +34,10 @@ import {
   type TypedData,
   waitForTransactionOptions,
 } from '../types';
-import { ETransactionType, RPCSPEC0104, RPCSPEC09 } from '../types/api';
+import { ETransactionType, RPCSPEC0105, RPCSPEC09 } from '../types/api';
 import assert from '../utils/assert';
-import { getAbiContractVersion } from '../utils/calldata/cairo';
 import { extractContractHashes, isSierra } from '../utils/contract';
+import { utf8ToBigInt } from '../utils/encode';
 import { LibraryError } from '../utils/errors';
 import { solidityUint256PackedKeccak256 } from '../utils/hash';
 import { toHex } from '../utils/num';
@@ -73,7 +73,12 @@ export interface RpcProvider
 export class RpcProvider implements ProviderInterface {
   public responseParser: RPCResponseParser;
 
-  public channel: RPC09.RpcChannel | RPC0102.RpcChannel | RPC0103.RpcChannel | RPC0104.RpcChannel;
+  public channel:
+    | RPC09.RpcChannel
+    | RPC0102.RpcChannel
+    | RPC0103.RpcChannel
+    | RPC0104.RpcChannel
+    | RPC0105.RpcChannel;
 
   /** @internal Plugin management infrastructure */
   public readonly pluginManager: PluginManager;
@@ -101,14 +106,14 @@ export class RpcProvider implements ProviderInterface {
         if (isVersion('0.9', options.specVersion)) {
           this.channel = new RPC09.RpcChannel({ ...options, waitMode: false });
         } else if (isVersion('0.10', options.specVersion)) {
-          this.channel = new RPC0104.RpcChannel({ ...options, waitMode: false });
+          this.channel = new RPC0105.RpcChannel({ ...options, waitMode: false });
         } else throw new Error(`unsupported channel for spec version: ${options.specVersion}`);
       } else if (isVersion('0.9', config.get('rpcVersion'))) {
         // default channel when unspecified
         this.channel = new RPC09.RpcChannel({ ...options, waitMode: false });
       } else if (isVersion('0.10', config.get('rpcVersion'))) {
         // default channel when unspecified
-        this.channel = new RPC0104.RpcChannel({ ...options, waitMode: false });
+        this.channel = new RPC0105.RpcChannel({ ...options, waitMode: false });
       } else throw new Error('unable to define spec version for channel');
 
       this.responseParser = new RPCResponseParser(options?.resourceBoundsOverhead);
@@ -397,14 +402,14 @@ export class RpcProvider implements ProviderInterface {
   public async getTransactionTrace<V extends SupportedRpcVersion = SupportedRpcVersion>(
     txHash: BigNumberish
   ): Promise<
-    V extends SupportedRpcVersion0_10 ? RPCSPEC0104.TRANSACTION_TRACE : RPCSPEC09.TRANSACTION_TRACE
+    V extends SupportedRpcVersion0_10 ? RPCSPEC0105.TRANSACTION_TRACE : RPCSPEC09.TRANSACTION_TRACE
   >;
   public async getTransactionTrace(
     txHash: BigNumberish
-  ): Promise<RPCSPEC0104.TRANSACTION_TRACE | RPCSPEC09.TRANSACTION_TRACE>;
+  ): Promise<RPCSPEC0105.TRANSACTION_TRACE | RPCSPEC09.TRANSACTION_TRACE>;
   public async getTransactionTrace(
     txHash: BigNumberish
-  ): Promise<RPCSPEC0104.TRANSACTION_TRACE | RPCSPEC09.TRANSACTION_TRACE> {
+  ): Promise<RPCSPEC0105.TRANSACTION_TRACE | RPCSPEC09.TRANSACTION_TRACE> {
     return this.channel.getTransactionTrace(txHash);
   }
 
@@ -438,7 +443,7 @@ export class RpcProvider implements ProviderInterface {
     contractAddress: BigNumberish,
     key: BigNumberish,
     blockIdentifier?: BlockIdentifier,
-    responseFlags?: RPCSPEC0104.STORAGE_RESPONSE_FLAG[]
+    responseFlags?: RPCSPEC0105.STORAGE_RESPONSE_FLAG[]
   ) {
     const result = await this.channel.getStorageAt(
       contractAddress,
@@ -499,14 +504,57 @@ export class RpcProvider implements ProviderInterface {
 
     if (isSierra(contractClass)) {
       if (compiler) {
-        const abiTest = getAbiContractVersion(contractClass.abi);
-        return { cairo: '1', compiler: abiTest.compiler };
+        // The Cairo compiler writes versions at the start of the Sierra program.
+        // Any start not handled below gives an unknown compiler (undefined): no guess, no error.
+        try {
+          const program = contractClass.sierra_program;
+          const firstFelt = BigInt(program[0]);
+          // Oldest format (Sierra 0.1.0, Cairo 1.0.0-alpha): the program starts with the text
+          // '0.1.0', that is 0x302e312e30, and gives no compiler version.
+          // Example: __mocks__/cairo/complexInput/complex_sierra.sierra.json
+          if (firstFelt === utf8ToBigInt('0.1.0')) return { cairo: '1', compiler: '1' };
+          // Since Cairo 1.0.0-rc0: the first 6 felts are the Sierra version, then the compiler
+          // version. 0x1, 0x6, 0x0, 0x2, 0x8, 0x2 is Sierra 1.6.0, compiled by Cairo 2.8.2.
+          // So the 4th felt is the major version of the compiler.
+          const compilerMajor = BigInt(program[3]);
+          if (firstFelt === 1n && compilerMajor === 1n) return { cairo: '1', compiler: '1' };
+          if (firstFelt === 1n && compilerMajor === 2n) return { cairo: '1', compiler: '2' };
+        } catch {
+          // The program is not a list of felts: the compiler is unknown.
+        }
       }
       return { cairo: '1', compiler: undefined };
     }
+    // Cairo 0 specific: when Cairo 0 support is dropped, keep this result only if Starknet still
+    // holds Cairo 0 contracts; otherwise remove it.
     return { cairo: '0', compiler: '0' };
   }
 
+  /**
+   * Estimates the fee for a given INVOKE transaction
+   *
+   * @param invocation the invocation object containing:
+   * - contractAddress - the address of the contract
+   * - entrypoint - (optional) the entrypoint of the contract
+   * - calldata - (optional, defaults to []) the calldata
+   * - signature - (optional, defaults to []) the signature
+   * @param details - optional details containing:
+   * - nonce - optional nonce
+   * - version - optional version
+   * @param blockIdentifier - (optional) block identifier
+   * @param skipValidate - (optional) skip cairo __validate__ method
+   * @returns the estimated fee
+   * @deprecated This method only calls `getEstimateFeeBulk` with one transaction. Use
+   * {@link RpcProvider.getEstimateFeeBulk | getEstimateFeeBulk} instead (see the example).
+   * This method will be removed in a future major version, not before v13.
+   * @example
+   * ```typescript
+   * const feeEstimate = await provider.getInvokeEstimateFee(invocation, details);
+   * // Equivalent to:
+   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: TransactionType.INVOKE, ...invocation, ...details }]);
+   * ```
+   * @remarks This method is an alias that calls getEstimateFeeBulk with a single transaction
+   */
   public async getInvokeEstimateFee(
     invocation: Invocation,
     details: InvocationsDetailsWithNonce,
@@ -521,6 +569,30 @@ export class RpcProvider implements ProviderInterface {
     )[0]; // Return the first (and only) estimate
   }
 
+  /**
+   * Estimates the fee for a given DECLARE transaction
+   *
+   * @param invocation transaction payload to be declared containing:
+   * - compiled contract code
+   * - sender address
+   * - signature - (defaults to []) the signature
+   * @param details - optional details containing:
+   * - nonce
+   * - version - optional version
+   * @param blockIdentifier - (optional) block identifier
+   * @param skipValidate - (optional) skip cairo __validate__ method
+   * @returns the estimated fee
+   * @deprecated This method only calls `getEstimateFeeBulk` with one transaction. Use
+   * {@link RpcProvider.getEstimateFeeBulk | getEstimateFeeBulk} instead (see the example).
+   * This method will be removed in a future major version, not before v13.
+   * @example
+   * ```typescript
+   * const feeEstimate = await provider.getDeclareEstimateFee(transaction, details);
+   * // Equivalent to:
+   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: TransactionType.DECLARE, ...transaction, ...details }]);
+   * ```
+   * @remarks This method is an alias that calls getEstimateFeeBulk with a single transaction
+   */
   public async getDeclareEstimateFee(
     invocation: DeclareContractTransaction,
     details: InvocationsDetailsWithNonce,
@@ -535,6 +607,31 @@ export class RpcProvider implements ProviderInterface {
     )[0]; // Return the first (and only) estimate
   }
 
+  /**
+   * Estimates the fee for a given DEPLOY_ACCOUNT transaction
+   *
+   * @param invocation transaction payload to be deployed containing:
+   * - classHash
+   * - constructorCalldata
+   * - addressSalt
+   * - signature - (defaults to []) the signature
+   * @param details - optional details containing:
+   * - nonce
+   * - version - optional version
+   * @param blockIdentifier - (optional) block identifier
+   * @param skipValidate - (optional) skip cairo __validate__ method
+   * @returns the estimated fee
+   * @deprecated This method only calls `getEstimateFeeBulk` with one transaction. Use
+   * {@link RpcProvider.getEstimateFeeBulk | getEstimateFeeBulk} instead (see the example).
+   * This method will be removed in a future major version, not before v13.
+   * @example
+   * ```typescript
+   * const feeEstimate = await provider.getDeployAccountEstimateFee(transaction, details);
+   * // Equivalent to:
+   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: TransactionType.DEPLOY_ACCOUNT, ...transaction, ...details }]);
+   * ```
+   * @remarks This method is an alias that calls getEstimateFeeBulk with a single transaction
+   */
   public async getDeployAccountEstimateFee(
     invocation: DeployAccountContractTransaction,
     details: InvocationsDetailsWithNonce,
@@ -616,16 +713,16 @@ export class RpcProvider implements ProviderInterface {
     message: RPCSPEC09.L1Message,
     blockIdentifier?: BlockIdentifier
   ): Promise<
-    V extends SupportedRpcVersion0_10 ? RPCSPEC0104.FEE_ESTIMATE : RPCSPEC09.MESSAGE_FEE_ESTIMATE
+    V extends SupportedRpcVersion0_10 ? RPCSPEC0105.FEE_ESTIMATE : RPCSPEC09.MESSAGE_FEE_ESTIMATE
   >;
   public async estimateMessageFee(
     message: RPCSPEC09.L1Message,
     blockIdentifier?: BlockIdentifier
-  ): Promise<RPCSPEC0104.FEE_ESTIMATE | RPCSPEC09.MESSAGE_FEE_ESTIMATE>;
+  ): Promise<RPCSPEC0105.FEE_ESTIMATE | RPCSPEC09.MESSAGE_FEE_ESTIMATE>;
   public async estimateMessageFee(
     message: RPCSPEC09.L1Message, // same as spec08.L1Message
     blockIdentifier?: BlockIdentifier
-  ): Promise<RPCSPEC0104.FEE_ESTIMATE | RPCSPEC09.MESSAGE_FEE_ESTIMATE> {
+  ): Promise<RPCSPEC0105.FEE_ESTIMATE | RPCSPEC09.MESSAGE_FEE_ESTIMATE> {
     return this.channel.estimateMessageFee(message, blockIdentifier);
   }
 
@@ -634,16 +731,16 @@ export class RpcProvider implements ProviderInterface {
   }
 
   public async getEvents<V extends SupportedRpcVersion = SupportedRpcVersion>(
-    eventFilter: V extends SupportedRpcVersion0_10 ? RPCSPEC0104.EventFilter : RPCSPEC09.EventFilter
-  ): Promise<V extends SupportedRpcVersion0_10 ? RPCSPEC0104.EVENTS_CHUNK : RPCSPEC09.EVENTS_CHUNK>;
+    eventFilter: V extends SupportedRpcVersion0_10 ? RPCSPEC0105.EventFilter : RPCSPEC09.EventFilter
+  ): Promise<V extends SupportedRpcVersion0_10 ? RPCSPEC0105.EVENTS_CHUNK : RPCSPEC09.EVENTS_CHUNK>;
   public async getEvents(
-    eventFilter: RPCSPEC0104.EventFilter | RPCSPEC09.EventFilter
-  ): Promise<RPCSPEC0104.EVENTS_CHUNK | RPCSPEC09.EVENTS_CHUNK>;
+    eventFilter: RPCSPEC0105.EventFilter | RPCSPEC09.EventFilter
+  ): Promise<RPCSPEC0105.EVENTS_CHUNK | RPCSPEC09.EVENTS_CHUNK>;
   public async getEvents(
-    eventFilter: RPCSPEC0104.EventFilter | RPCSPEC09.EventFilter
-  ): Promise<RPCSPEC0104.EVENTS_CHUNK | RPCSPEC09.EVENTS_CHUNK> {
+    eventFilter: RPCSPEC0105.EventFilter | RPCSPEC09.EventFilter
+  ): Promise<RPCSPEC0105.EVENTS_CHUNK | RPCSPEC09.EVENTS_CHUNK> {
     if (this.channel instanceof RPC0102.RpcChannel) {
-      return this.channel.getEvents(eventFilter as RPCSPEC0104.EventFilter);
+      return this.channel.getEvents(eventFilter as RPCSPEC0105.EventFilter);
     }
     if (this.channel instanceof RPC09.RpcChannel) {
       return this.channel.getEvents(eventFilter as RPCSPEC09.EventFilter);
@@ -721,15 +818,15 @@ export class RpcProvider implements ProviderInterface {
     transactionHash: BigNumberish
   ): Promise<
     V extends SupportedRpcVersion0_10
-      ? RPC.RPCSPEC0104.L1L2MessagesStatus
+      ? RPC.RPCSPEC0105.L1L2MessagesStatus
       : RPC.RPCSPEC09.L1L2MessagesStatus
   >;
   public async getL1MessagesStatus(
     transactionHash: BigNumberish
-  ): Promise<RPC.RPCSPEC0104.L1L2MessagesStatus | RPC.RPCSPEC09.L1L2MessagesStatus>;
+  ): Promise<RPC.RPCSPEC0105.L1L2MessagesStatus | RPC.RPCSPEC09.L1L2MessagesStatus>;
   public async getL1MessagesStatus(
     transactionHash: BigNumberish
-  ): Promise<RPC.RPCSPEC0104.L1L2MessagesStatus | RPC.RPCSPEC09.L1L2MessagesStatus> {
+  ): Promise<RPC.RPCSPEC0105.L1L2MessagesStatus | RPC.RPCSPEC09.L1L2MessagesStatus> {
     return this.channel.getMessagesStatus(transactionHash);
   }
 

@@ -16,9 +16,17 @@ npm install starknet
 npm install starknet@next
 ```
 
+## Requirements
+
+- **Node.js 22.12 or later** to use starknet.js. On Node.js 22.0 to 22.11, `import` works but `require('starknet')` fails.
+- **Node.js 22.22.2 or later in the 22.x line, 24.15 or later in the 24.x line, or Node.js 26 or later** to work on starknet.js itself: some development tools need these higher versions.
+- **TypeScript**: set `moduleResolution` to `bundler` (code built by Vite, webpack...) or `nodenext` (code run by Node.js).
+  - The older value `node` (also called `node10`) loses the types that come from get-starknet, such as the wallets: they become `any`. TypeScript 6 reports this value as deprecated, and TypeScript 7 does not accept it.
+  - With `node16`, keep `skipLibCheck` at `true` (the value written by `tsc --init`). With `false`, use `nodenext`.
+
 ## Running tests locally
 
-Local tests rely on <ins>[Starknet Devnet](https://github.com/0xSpaceShard/starknet-devnet)</ins>, a local testnet emulation.
+Local tests rely on <ins>[Starknet Devnet](https://github.com/starknet-io/starknet-devnet)</ins>, a local testnet emulation.
 
 Launch a Devnet instance and run:
 
@@ -39,7 +47,7 @@ npm run start # fires up a local documentation site
 
 ## Compiling Starknet contracts
 
-Please check the Starknet documentation <ins>[here](https://docs.starknet.io/documentation/quick_start/declare_a_smart_contract/#compiling_a_smart_contract)</ins> to compile Starknet contracts.
+Please check the Scarb documentation <ins>[here](https://docs.swmansion.com/scarb/docs/extensions/starknet/contract-target.html)</ins> to compile Starknet contracts.
 
 Additional helpful resources can also be found at <ins>[OpenZeppelin](https://docs.openzeppelin.com/contracts-cairo/)</ins> documentation site.
 

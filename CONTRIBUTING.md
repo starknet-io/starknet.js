@@ -16,6 +16,7 @@ _[Use the GitHub interface](https://blog.sapegin.me/all/open-source-for-everyone
 - If it’s your first pull request, watch [this amazing course](http://makeapullrequest.com/) by [Kent C. Dodds](https://twitter.com/kentcdodds)
 - Fork the repository and clone your fork
 - Checkout the `develop` branch (or `next-version` if it was more recently updated)
+- Use Node.js 22.22.2 or later in the 22.x line, 24.15 or later in the 24.x line, or Node.js 26 or later. Some development tools need these versions, which are higher than the Node.js 22.12 needed to use starknet.js.
 - To install dependencies, run:
 
   ```bash
@@ -63,7 +64,7 @@ Do the following steps:
 
 - Install [Docker](https://docs.docker.com/engine/install/) (it can also be installed via a package manager, e.g., `brew` for Mac)
 - Run `Docker` on your machine (open the application)
-- Run `docker pull shardlabs/starknet-devnet-rs:latest` in your terminal, or go to [starknet-devnet-rs](https://hub.docker.com/r/shardlabs/starknet-devnet-rs/tags), copy and run the `docker pull` command from the appropriate tag
+- Run `docker pull starknetfoundation/starknet-devnet-rs:latest` in your terminal, or go to [starknet-devnet-rs](https://hub.docker.com/r/starknetfoundation/starknet-devnet-rs/tags), copy and run the `docker pull` command from the appropriate tag
 - Run the tests
 
 ### Commit messages
@@ -107,6 +108,7 @@ fix: repair some other bug
 - We’re using [Prettier](https://github.com/prettier/prettier) to format code, so don’t worry much about code formatting.
 - Don’t commit generated files, like minified JavaScript.
 - Don’t change the version number or changelog.
+- Don’t change the files in `skills/starknet-js/`. This agent skill describes the version written in its `SKILL.md` (`Skill verified against **starknet.js X.Y.Z**.`). The maintainers update it only when a new version is promoted to `latest`.
 - Use `npm run test:coverage` for a complete project test coverage.
 - Use, for example, `npm run test:coverage __tests__/utils/uint256.test.ts` for a single file coverage.
 - Use `npm run ts:coverage` to check the global type coverage rate and `npm run ts:coverage:report` to generate a complete report (summary displayed in the console, full HTML report available in the `coverage-ts` folder by launching `./coverage-ts/index.html` in your browser) and find files having low coverage.

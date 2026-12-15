@@ -1,3 +1,457 @@
+## [11.14.2](https://github.com/starknet-foundation/starknet.js/compare/v11.14.1...v11.14.2) (2026-12-15)
+
+### Bug Fixes
+
+- **package:** point to the starknet-foundation repository ([#1794](https://github.com/starknet-foundation/starknet.js/issues/1794)) ([af02b16](https://github.com/starknet-foundation/starknet.js/commit/af02b168aa4cffc587b1be1e9604c43e03a66d90))
+
+## [11.14.1](https://github.com/starknet-io/starknet.js/compare/v11.14.0...v11.14.1) (2026-12-14)
+
+### Bug Fixes
+
+- **typedData:** reject SNIP-12 type names read as syntax ([#1792](https://github.com/starknet-io/starknet.js/issues/1792)) ([b711016](https://github.com/starknet-io/starknet.js/commit/b7110167f917c2b4215a22849a775f4e2c47d492))
+
+# [11.14.0](https://github.com/starknet-io/starknet.js/compare/v11.13.0...v11.14.0) (2026-12-10)
+
+### Features
+
+- **slh-dsa:** add the accountType 'blake2s-tagged' for SlhBlake2s128sAccountUpgradeable ([c46444d](https://github.com/starknet-io/starknet.js/commit/c46444d3938113accea955ebe8bc998d415200f2))
+
+# [11.13.0](https://github.com/starknet-io/starknet.js/compare/v11.12.0...v11.13.0) (2026-12-09)
+
+### Features
+
+- **falcon:** accept SLH-DSA accounts in the mlkem key exchange ([00d567c](https://github.com/starknet-io/starknet.js/commit/00d567ce0cf4ee7740b96832557f19b962511231))
+
+# [11.12.0](https://github.com/starknet-io/starknet.js/compare/v11.11.0...v11.12.0) (2026-12-08)
+
+### Features
+
+- **falcon:** add the accountType 'poseidon' for Falcon512PoseidonAccountUpgradeable ([79ffd7d](https://github.com/starknet-io/starknet.js/commit/79ffd7db517c500256ef2eef20674d80f4aa81f4))
+
+# [11.11.0](https://github.com/starknet-io/starknet.js/compare/v11.10.9...v11.11.0) (2026-12-08)
+
+### Features
+
+- **slh-dsa:** add the starknet/slh-dsa entry point with SlhDsaSigner ([2db14cb](https://github.com/starknet-io/starknet.js/commit/2db14cb49db4b9576fc389ac72fc3304a5db62a0))
+
+## [11.10.9](https://github.com/starknet-io/starknet.js/compare/v11.10.8...v11.10.9) (2026-12-07)
+
+### Bug Fixes
+
+- **hash:** normalize a hex-string selector in getSelector ([#1781](https://github.com/starknet-io/starknet.js/issues/1781)) ([833a4ae](https://github.com/starknet-io/starknet.js/commit/833a4ae9314c7b54cf10d868c9573bf658a97c35))
+
+## [11.10.8](https://github.com/starknet-io/starknet.js/compare/v11.10.7...v11.10.8) (2026-12-03)
+
+### Bug Fixes
+
+- **num:** return 0n from tryToBigInt for a zero value ([#1778](https://github.com/starknet-io/starknet.js/issues/1778)) ([ec4fc00](https://github.com/starknet-io/starknet.js/commit/ec4fc00d0509e2242f2c2799ec29e15a89d818ae))
+
+## [11.10.7](https://github.com/starknet-io/starknet.js/compare/v11.10.6...v11.10.7) (2026-12-03)
+
+### Bug Fixes
+
+- **num:** normalize a hex input in getHexString ([#1776](https://github.com/starknet-io/starknet.js/issues/1776)) ([d643b7a](https://github.com/starknet-io/starknet.js/commit/d643b7a89594e58b81f23f7ce48a283c8512bead))
+
+## [11.10.6](https://github.com/starknet-io/starknet.js/compare/v11.10.5...v11.10.6) (2026-12-02)
+
+### Bug Fixes
+
+- **provider:** make Block read-only and throw an Error for an identifier that names no block ([cbf39cb](https://github.com/starknet-io/starknet.js/commit/cbf39cb714775f05b96c833836567689fc8ee43a))
+
+## [11.10.5](https://github.com/starknet-io/starknet.js/compare/v11.10.4...v11.10.5) (2026-12-02)
+
+### Bug Fixes
+
+- **provider:** refuse a Block identifier that names no block ([#1775](https://github.com/starknet-io/starknet.js/issues/1775)) ([bd3556c](https://github.com/starknet-io/starknet.js/commit/bd3556ca9f972417ebc831ef0ccf30b62d6f157f))
+
+## [11.10.4](https://github.com/starknet-io/starknet.js/compare/v11.10.3...v11.10.4) (2026-12-01)
+
+### Bug Fixes
+
+- **address:** hash the parsed address in getChecksumAddress() ([#1773](https://github.com/starknet-io/starknet.js/issues/1773)) ([90bf72c](https://github.com/starknet-io/starknet.js/commit/90bf72c391b5bdeb4b004493103b6a24b231daf7))
+
+## [11.10.3](https://github.com/starknet-io/starknet.js/compare/v11.10.2...v11.10.3) (2026-12-01)
+
+### Bug Fixes
+
+- **num:** keep 4 bytes in stringToSha256ToArrayBuff4 when the top byte is zero ([#1770](https://github.com/starknet-io/starknet.js/issues/1770)) ([f1327cd](https://github.com/starknet-io/starknet.js/commit/f1327cdc470c5f585dad1ad075089fca9cf78a40))
+
+## [11.10.2](https://github.com/starknet-io/starknet.js/compare/v11.10.1...v11.10.2) (2026-11-30)
+
+### Bug Fixes
+
+- **calldata:** keep a Span or fixed array of tuples whole inside a tuple ([#1771](https://github.com/starknet-io/starknet.js/issues/1771)) ([106a701](https://github.com/starknet-io/starknet.js/commit/106a70156047e6e9130c8cc6eaee2db62457989a))
+
+## [11.10.1](https://github.com/starknet-io/starknet.js/compare/v11.10.0...v11.10.1) (2026-11-30)
+
+### Bug Fixes
+
+- **batch:** return the node error when a whole batch is rejected ([#1769](https://github.com/starknet-io/starknet.js/issues/1769)) ([86b3c65](https://github.com/starknet-io/starknet.js/commit/86b3c6529ccc703f33d5afa4d8e438248305c2a4))
+
+# [11.10.0](https://github.com/starknet-io/starknet.js/compare/v11.9.3...v11.10.0) (2026-11-26)
+
+### Features
+
+- **utils:** add parseUnits and formatUnits for any number of decimals ([#1768](https://github.com/starknet-io/starknet.js/issues/1768)) ([3965479](https://github.com/starknet-io/starknet.js/commit/3965479aecd9644df16d43897d3416709debd67a))
+
+## [11.9.3](https://github.com/starknet-io/starknet.js/compare/v11.9.2...v11.9.3) (2026-11-26)
+
+### Bug Fixes
+
+- toHex() refuses a negative value instead of returning 0x-5 ([#1767](https://github.com/starknet-io/starknet.js/issues/1767)) ([e2036f1](https://github.com/starknet-io/starknet.js/commit/e2036f13326f140b4cb78aede5d10361a0cff8de))
+
+## [11.9.2](https://github.com/starknet-io/starknet.js/compare/v11.9.1...v11.9.2) (2026-11-25)
+
+### Bug Fixes
+
+- **provider:** read the compiler version in the Sierra program in getContractVersion ([f0b3d7a](https://github.com/starknet-io/starknet.js/commit/f0b3d7a93b4af1920cb10d6b70b670610c7f2c6c))
+
+## [11.9.1](https://github.com/starknet-io/starknet.js/compare/v11.9.0...v11.9.1) (2026-11-24)
+
+### Bug Fixes
+
+- **calldata:** refuse a Secp256k1Point that is not on the secp256k1 curve ([e13cbee](https://github.com/starknet-io/starknet.js/commit/e13cbee3ba27d06e4a38433ab0f2a6e123bdc792))
+
+# [11.9.0](https://github.com/starknet-io/starknet.js/compare/v11.8.0...v11.9.0) (2026-11-23)
+
+### Features
+
+- **falcon:** share a post-quantum secret between two Falcon accounts with ML-KEM-768 ([5e8aa3f](https://github.com/starknet-io/starknet.js/commit/5e8aa3f46a6e8d41c26aeb366fd453e73f6e4ea1))
+
+# [11.8.0](https://github.com/starknet-io/starknet.js/compare/v11.7.2...v11.8.0) (2026-11-23)
+
+### Features
+
+- **falcon:** sign and verify for the OpenZeppelin Falcon-512 accounts ([f8034a2](https://github.com/starknet-io/starknet.js/commit/f8034a261e80f1e52e56dd88e3b712d7b7230a7d))
+
+## [11.7.2](https://github.com/starknet-io/starknet.js/compare/v11.7.1...v11.7.2) (2026-11-17)
+
+### Bug Fixes
+
+- units() refuses malformed amounts and handles negative amounts ([4b7d396](https://github.com/starknet-io/starknet.js/commit/4b7d39644ca19402087b6926f200503e3f639157))
+
+## [11.7.1](https://github.com/starknet-io/starknet.js/compare/v11.7.0...v11.7.1) (2026-11-17)
+
+### Bug Fixes
+
+- units() rejects strk amounts with more than 18 decimals and keeps zero ([4c1e43f](https://github.com/starknet-io/starknet.js/commit/4c1e43f17f6ccf23b7ebc5ad3018751ffc830d0e)), closes [#1756](https://github.com/starknet-io/starknet.js/issues/1756)
+
+# [11.7.0](https://github.com/starknet-io/starknet.js/compare/v11.6.3...v11.7.0) (2026-11-16)
+
+### Features
+
+- add RPC 0.10.5 support (starknet-types-0105, RpcChannel v0_10_5, STRK20 register) ([2ab33e2](https://github.com/starknet-io/starknet.js/commit/2ab33e214627a68ea241d3d56ad8cb2f0d111264))
+
+## [11.6.3](https://github.com/starknet-io/starknet.js/compare/v11.6.2...v11.6.3) (2026-11-13)
+
+### Bug Fixes
+
+- **types:** make the published types compile with skipLibCheck false ([14b26c5](https://github.com/starknet-io/starknet.js/commit/14b26c5e062950eb81390b665cf433ccc9e1531a))
+
+## [11.6.2](https://github.com/starknet-io/starknet.js/compare/v11.6.1...v11.6.2) (2026-11-11)
+
+### Bug Fixes
+
+- bound waitForTransaction polling for pending statuses ([76e3501](https://github.com/starknet-io/starknet.js/commit/76e3501b482eb69071a63225a1f71196a8158c33))
+
+## [11.6.1](https://github.com/starknet-io/starknet.js/compare/v11.6.0...v11.6.1) (2026-11-06)
+
+### Bug Fixes
+
+- **types:** let TypeScript accept `using` on WebSocketProvider ([7dc2206](https://github.com/starknet-io/starknet.js/commit/7dc22067cd75e7bd5246b85ad905d87d8a0b292a))
+
+# [11.6.0](https://github.com/starknet-io/starknet.js/compare/v11.5.1...v11.6.0) (2026-11-06)
+
+### Features
+
+- deprecate the get-starknet v4 wallet namespace and show the fee estimate deprecations ([cd5f9a6](https://github.com/starknet-io/starknet.js/commit/cd5f9a66d85d52d3648af98f45ce3bfd92079210))
+
+## [11.5.1](https://github.com/starknet-io/starknet.js/compare/v11.5.0...v11.5.1) (2026-11-04)
+
+### Bug Fixes
+
+- **cairo-types:** refuse huge arrays of elements that read no felt ([3a8873d](https://github.com/starknet-io/starknet.js/commit/3a8873d0bc63c3baeb595b780cbd179dfcdf26e2))
+- **typed-data:** bound the cost of hashing untrusted typed data ([be2cffc](https://github.com/starknet-io/starknet.js/commit/be2cffc5e797b894eab7c3b8d769716138da8fa4))
+- **typed-data:** bound the work of hashing typed data ([0116d8a](https://github.com/starknet-io/starknet.js/commit/0116d8af3e8975ab51eca63a64295c1d5c2ee3cf))
+- **typed-data:** refuse duplicate field names, share the zero-width bound across nesting ([8601fc3](https://github.com/starknet-io/starknet.js/commit/8601fc384f102442ee8e49a6457dc10bc03aa1f0))
+
+# [11.5.0](https://github.com/starknet-io/starknet.js/compare/v11.4.3...v11.5.0) (2026-11-02)
+
+### Features
+
+- **provider:** add Starknet Foundation public nodes to default RPC nodes ([bafe60f](https://github.com/starknet-io/starknet.js/commit/bafe60f6c3f4c84883cca4147e65ad229ff0a704))
+
+## [11.4.3](https://github.com/starknet-io/starknet.js/compare/v11.4.2...v11.4.3) (2026-10-27)
+
+### Bug Fixes
+
+- **contract:** refuse options after the arguments of a typed contract method ([cedd4c2](https://github.com/starknet-io/starknet.js/commit/cedd4c25d80da2b6c6c144f8730db14ecc58989e))
+
+## [11.4.2](https://github.com/starknet-io/starknet.js/compare/v11.4.1...v11.4.2) (2026-10-21)
+
+### Bug Fixes
+
+- **paymaster:** compile the calldata of the calls like execute(), in getOutsideCall and in Contract ([5a0e748](https://github.com/starknet-io/starknet.js/commit/5a0e7485af9d067e9b812c1ac8fc28b155c8ba4d))
+
+## [11.4.1](https://github.com/starknet-io/starknet.js/compare/v11.4.0...v11.4.1) (2026-10-20)
+
+### Bug Fixes
+
+- **paymaster:** verify the signed hash is the expected outside execution ([a049bc1](https://github.com/starknet-io/starknet.js/commit/a049bc13f63aa209d6378351954fc0219ee122df))
+
+# [11.4.0](https://github.com/starknet-io/starknet.js/compare/v11.3.0...v11.4.0) (2026-10-16)
+
+### Features
+
+- **falcon:** add starknet/falcon, a post-quantum Falcon-512 signer for the S2morrow account ([bfe33ac](https://github.com/starknet-io/starknet.js/commit/bfe33acc9a3801abe6dc09206e5520ca40a36eb8))
+
+# [11.3.0](https://github.com/starknet-io/starknet.js/compare/v11.2.0...v11.3.0) (2026-10-15)
+
+### Bug Fixes
+
+- **account:** check the declareAndDeploy constructor calldata with the ABI of contract ([c2ca12d](https://github.com/starknet-io/starknet.js/commit/c2ca12d36987d0dbbb70314e03ab13af4c612ee1)), closes [#830](https://github.com/starknet-io/starknet.js/issues/830)
+
+### Features
+
+- **account:** check the constructor calldata in every form, with the ABI, before sending ([e0bc728](https://github.com/starknet-io/starknet.js/commit/e0bc728318566e1b8c4e524bc5102eea8242bdea)), closes [#830](https://github.com/starknet-io/starknet.js/issues/830)
+
+# [11.2.0](https://github.com/starknet-io/starknet.js/compare/v11.1.0...v11.2.0) (2026-10-12)
+
+### Features
+
+- **cairoDataTypes:** add CairoStorageAddress ([96ad4c6](https://github.com/starknet-io/starknet.js/commit/96ad4c6390c47dd8753f4d1ffdad63469007ab28)), closes [#1116](https://github.com/starknet-io/starknet.js/issues/1116)
+
+# [11.1.0](https://github.com/starknet-io/starknet.js/compare/v11.0.3...v11.1.0) (2026-10-06)
+
+### Features
+
+- **wallet:** deprecate WalletAccount in favor of WalletAccountV6 ([70082b7](https://github.com/starknet-io/starknet.js/commit/70082b7cdf3fe793e49ac58c0c5fdce91cfc195c))
+
+## [11.0.3](https://github.com/starknet-io/starknet.js/compare/v11.0.2...v11.0.3) (2026-10-01)
+
+### Bug Fixes
+
+- **calldata:** let named arguments carry built Cairo types ([b05b91f](https://github.com/starknet-io/starknet.js/commit/b05b91f59d7795afcee3f52dbcbf98aab9aeb55d))
+
+## [11.0.2](https://github.com/starknet-io/starknet.js/compare/v11.0.1...v11.0.2) (2026-09-22)
+
+### Bug Fixes
+
+- **cairoDataTypes:** read '-5' as -5 for i8 to i128, and refuse inputs in the type's own words ([062a0aa](https://github.com/starknet-io/starknet.js/commit/062a0aa17c52f4d96981780901b61803971beb2f))
+
+## [11.0.1](https://github.com/starknet-io/starknet.js/compare/v11.0.0...v11.0.1) (2026-09-18)
+
+### Bug Fixes
+
+- **wallet:** missing RPC 0.10.4 valid_until option on strk20Balances ([c96a31a](https://github.com/starknet-io/starknet.js/commit/c96a31abb05b1c4c5b90ba2f8e320307731a3861))
+
+# [11.0.0](https://github.com/starknet-io/starknet.js/compare/v10.8.0...v11.0.0) (2026-09-14)
+
+### Bug Fixes
+
+- **cairoDataTypes:** correct u256 and u512 toApiRequest and validate ([11d758b](https://github.com/starknet-io/starknet.js/commit/11d758bfed27e3c8b170d930c47253f42a110dfb))
+- **calldata:** a Cairo type serializes itself, abi or not ([c0943fb](https://github.com/starknet-io/starknet.js/commit/c0943fb173ab7e914ae213865c8cf7cf78898746))
+- **calldata:** an abi slot accepts the Cairo type it declares ([b9fa576](https://github.com/starknet-io/starknet.js/commit/b9fa5769aba339a27a989d249d4adef1b04f79a8))
+- **calldata:** long string chunks stay text, at any ABI depth ([06638d9](https://github.com/starknet-io/starknet.js/commit/06638d9b7317caf3e20087c9f92a05a499157213))
+- **calldata:** out-of-range arguments refused, negative results come back negative ([41bf052](https://github.com/starknet-io/starknet.js/commit/41bf052f11a66d9b72e8db2a964b86c8161546b1))
+- **calldata:** text reaches a ByteArray, whatever it spells ([509c9f8](https://github.com/starknet-io/starknet.js/commit/509c9f80f02ef1f5751bcdbd45a8612c2479f6f8))
+- **deps:** bump @noble/[@scure](https://github.com/scure) crypto libs to 2.4.0 ([5c448fe](https://github.com/starknet-io/starknet.js/commit/5c448febcbd16e2d1e27a4f32ec09cfd83e35dca))
+- remove leftover v1 transaction references ([52424df](https://github.com/starknet-io/starknet.js/commit/52424df0f3dee61ab477bf06adddca189ac313f7))
+- **starknetId:** accept bigAlphabet characters in isStarkDomain ([f508984](https://github.com/starknet-io/starknet.js/commit/f5089848f4b4bf526cc814f20fef1918bc67879f)), closes [#1668](https://github.com/starknet-io/starknet.js/issues/1668)
+- **starknetId:** reject names the encoder cannot represent ([76fe9b1](https://github.com/starknet-io/starknet.js/commit/76fe9b1df174d295374417a018e425ee652258c8)), closes [#1668](https://github.com/starknet-io/starknet.js/issues/1668)
+- **test:** detect devnet by asking the node, not by the absence of a url ([62b3944](https://github.com/starknet-io/starknet.js/commit/62b39442812278592e6831ccb3d7f6fc917eb621))
+- **ws:** tolerate an unclean close, and run the suite on devnet ([5c706f0](https://github.com/starknet-io/starknet.js/commit/5c706f0b59ebd17ed13a73a381199731630a4ec9))
+- **ws:** webSocketProvider.create() typing, and the transport documentation ([00dcc5c](https://github.com/starknet-io/starknet.js/commit/00dcc5c6938af0d784f7b5fef9c47b229f365519))
+
+### Features
+
+- **cairoDataTypes:** add CairoBool, CairoEthAddress and CairoSecp256k1Point ([332dd1e](https://github.com/starknet-io/starknet.js/commit/332dd1e2fbf9db756343768327788f9114a897b1))
+- **cairoDataTypes:** add the composite Cairo type classes and their strategy ([58d1ae7](https://github.com/starknet-io/starknet.js/commit/58d1ae716443d1db96589eb6cbb35f2ae7784159)), closes [#1484](https://github.com/starknet-io/starknet.js/issues/1484) [#1688](https://github.com/starknet-io/starknet.js/issues/1688) [#1484](https://github.com/starknet-io/starknet.js/issues/1484)
+- **cairo:** remove the deprecated string helpers, add CairoBytes31.fromText ([49331fe](https://github.com/starknet-io/starknet.js/commit/49331fe4ffc002c6adf711c0484a4f5b70954fc9))
+- **calldata:** run the calldata codec on the Cairo type classes ([35f3b80](https://github.com/starknet-io/starknet.js/commit/35f3b804b5efaad4ebb2e2429a5bda00d981eb3e))
+- **channel:** carry requests and subscriptions over one WebSocket transport ([6344efc](https://github.com/starknet-io/starknet.js/commit/6344efc17ffdaf389419b35a9ce803fc539b626b))
+- **channel:** route RPC requests through a pluggable transport ([5af8a51](https://github.com/starknet-io/starknet.js/commit/5af8a5162bdcbbc414031447d8be856e263238ad))
+- **constants:** remove the feeder gateway BaseUrl constant ([c455e2a](https://github.com/starknet-io/starknet.js/commit/c455e2a7410817135729f652a8bd46aa45b9cec6))
+- **provider:** deprecate the Provider alias in favour of RpcProvider ([08dad8c](https://github.com/starknet-io/starknet.js/commit/08dad8c8f50bec207a67622fd9253cce3f41a796))
+- **receipt:** remove the deprecated ReceiptTx class ([e57933c](https://github.com/starknet-io/starknet.js/commit/e57933cc491249b5b1593e84b4d90750e9bdf7dc))
+- **stark:** add randomFelt and randomStarkPrivateKey generators ([04c612e](https://github.com/starknet-io/starknet.js/commit/04c612e7f5bc1913607e8fcd6807677dba8b90fc))
+- starknet.js v11 ([0e360fd](https://github.com/starknet-io/starknet.js/commit/0e360fd7cf29546b9979bd201f0d77fb9817147f))
+- **test:** one npm test, four URL-driven categories ([4e8e2c6](https://github.com/starknet-io/starknet.js/commit/4e8e2c61db1d2939799dfa042a8ba46ef270683e))
+- **ws:** webSocketProvider, one socket for requests and subscriptions ([2af307a](https://github.com/starknet-io/starknet.js/commit/2af307a13421b67349216730e2ca4cd09aba39a2))
+
+### BREAKING CHANGES
+
+- **calldata:** run the calldata codec on the Cairo type classes
+- **cairoDataTypes:** three inputs that used to reach the calldata are now refused.
+  A core::bool argument that is neither a boolean nor 0/1 throws instead of being
+  serialized as a felt. An EthAddress built from text throws instead of being
+  encoded as its UTF-8 bytes. A Secp256k1Point wider than 512 bits throws instead
+  of emitting four corrupted felts.
+- **constants:** `constants.BaseUrl` is removed. It exposed the feeder
+  gateway roots, whose endpoints Starknet v0.14.4 deletes; the library has
+  been JSON-RPC only since v7 and never read it. Use `constants.NetworkName`
+  with `provider.getDefaultNodeUrl()`, or your own node's RPC url.
+- **starknetId:** `useEncoded` throws on any character outside the Starknet.id alphabets
+  instead of silently ignoring it, and `encodeBrotherDomain`, which calls it with no guard,
+  throws on the same input. `isStarkDomain` also rejects labels whose encoding overflows the
+  field, including every 48-character label it used to accept.
+- v2hash, ETransactionVersion2, Details,
+  InvocationsDetails.maxFee and TransactionHashPrefix.DEPLOY are removed.
+  See the v10 to v11 migration guide, section 8.
+- **receipt:** remove the deprecated ReceiptTx class
+- **cairo:** shortString.encodeShortString(), shortString.decodeShortString(),
+  CairoFelt() and encode.utf8ToArray() are removed. Use
+  CairoBytes31.fromText(text).toHexString(), new CairoBytes31(felt).decodeUtf8(),
+  CairoFelt252 and encode.utf8ToUint8Array(). cairo.felt() no longer accepts text,
+  booleans or non-integer numbers.
+- @noble/curves, @noble/hashes and @scure/starknet bumped to 2.x. WeierstrassSignatureType is now weierstrass.ECDSASignature, a plain {r, s} object instead of the v1 signature class.
+
+# [11.0.0-beta.14](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.13...v11.0.0-beta.14) (2026-09-10)
+
+### Bug Fixes
+
+- **deps:** bump @noble/[@scure](https://github.com/scure) crypto libs to 2.4.0 ([5c448fe](https://github.com/starknet-io/starknet.js/commit/5c448febcbd16e2d1e27a4f32ec09cfd83e35dca))
+
+# [11.0.0-beta.13](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.12...v11.0.0-beta.13) (2026-09-03)
+
+### Features
+
+- **calldata:** run the calldata codec on the Cairo type classes ([35f3b80](https://github.com/starknet-io/starknet.js/commit/35f3b804b5efaad4ebb2e2429a5bda00d981eb3e))
+
+### BREAKING CHANGES
+
+- **calldata:** run the calldata codec on the Cairo type classes
+
+# [11.0.0-beta.12](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.11...v11.0.0-beta.12) (2026-09-02)
+
+### Features
+
+- **cairoDataTypes:** add the composite Cairo type classes and their strategy ([58d1ae7](https://github.com/starknet-io/starknet.js/commit/58d1ae716443d1db96589eb6cbb35f2ae7784159)), closes [#1484](https://github.com/starknet-io/starknet.js/issues/1484) [#1688](https://github.com/starknet-io/starknet.js/issues/1688) [#1484](https://github.com/starknet-io/starknet.js/issues/1484)
+
+# [11.0.0-beta.11](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.10...v11.0.0-beta.11) (2026-09-01)
+
+### Features
+
+- **cairoDataTypes:** add CairoBool, CairoEthAddress and CairoSecp256k1Point ([332dd1e](https://github.com/starknet-io/starknet.js/commit/332dd1e2fbf9db756343768327788f9114a897b1))
+
+### BREAKING CHANGES
+
+- **cairoDataTypes:** three inputs that used to reach the calldata are now refused.
+  A core::bool argument that is neither a boolean nor 0/1 throws instead of being
+  serialized as a felt. An EthAddress built from text throws instead of being
+  encoded as its UTF-8 bytes. A Secp256k1Point wider than 512 bits throws instead
+  of emitting four corrupted felts.
+
+# [11.0.0-beta.10](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.9...v11.0.0-beta.10) (2026-09-01)
+
+### Bug Fixes
+
+- **cairoDataTypes:** correct u256 and u512 toApiRequest and validate ([11d758b](https://github.com/starknet-io/starknet.js/commit/11d758bfed27e3c8b170d930c47253f42a110dfb))
+
+# [11.0.0-beta.9](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.8...v11.0.0-beta.9) (2026-08-31)
+
+### Features
+
+- **constants:** remove the feeder gateway BaseUrl constant ([c455e2a](https://github.com/starknet-io/starknet.js/commit/c455e2a7410817135729f652a8bd46aa45b9cec6))
+
+### BREAKING CHANGES
+
+- **constants:** `constants.BaseUrl` is removed. It exposed the feeder
+  gateway roots, whose endpoints Starknet v0.14.4 deletes; the library has
+  been JSON-RPC only since v7 and never read it. Use `constants.NetworkName`
+  with `provider.getDefaultNodeUrl()`, or your own node's RPC url.
+
+# [11.0.0-beta.8](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.7...v11.0.0-beta.8) (2026-08-27)
+
+### Bug Fixes
+
+- **starknetId:** accept bigAlphabet characters in isStarkDomain ([f508984](https://github.com/starknet-io/starknet.js/commit/f5089848f4b4bf526cc814f20fef1918bc67879f)), closes [#1668](https://github.com/starknet-io/starknet.js/issues/1668)
+- **starknetId:** reject names the encoder cannot represent ([76fe9b1](https://github.com/starknet-io/starknet.js/commit/76fe9b1df174d295374417a018e425ee652258c8)), closes [#1668](https://github.com/starknet-io/starknet.js/issues/1668)
+
+### BREAKING CHANGES
+
+- **starknetId:** `useEncoded` throws on any character outside the Starknet.id alphabets
+  instead of silently ignoring it, and `encodeBrotherDomain`, which calls it with no guard,
+  throws on the same input. `isStarkDomain` also rejects labels whose encoding overflows the
+  field, including every 48-character label it used to accept.
+
+# [11.0.0-beta.7](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.6...v11.0.0-beta.7) (2026-08-26)
+
+### Bug Fixes
+
+- **calldata:** a Cairo type serializes itself, abi or not ([c0943fb](https://github.com/starknet-io/starknet.js/commit/c0943fb173ab7e914ae213865c8cf7cf78898746))
+- **calldata:** an abi slot accepts the Cairo type it declares ([b9fa576](https://github.com/starknet-io/starknet.js/commit/b9fa5769aba339a27a989d249d4adef1b04f79a8))
+- **calldata:** out-of-range arguments refused, negative results come back negative ([41bf052](https://github.com/starknet-io/starknet.js/commit/41bf052f11a66d9b72e8db2a964b86c8161546b1))
+
+# [11.0.0-beta.6](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.5...v11.0.0-beta.6) (2026-08-25)
+
+### Bug Fixes
+
+- **calldata:** text reaches a ByteArray, whatever it spells ([509c9f8](https://github.com/starknet-io/starknet.js/commit/509c9f80f02ef1f5751bcdbd45a8612c2479f6f8))
+
+# [11.0.0-beta.5](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.4...v11.0.0-beta.5) (2026-08-24)
+
+### Bug Fixes
+
+- **calldata:** long string chunks stay text, at any ABI depth ([06638d9](https://github.com/starknet-io/starknet.js/commit/06638d9b7317caf3e20087c9f92a05a499157213))
+
+# [11.0.0-beta.4](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.3...v11.0.0-beta.4) (2026-08-21)
+
+### Bug Fixes
+
+- remove leftover v1 transaction references ([52424df](https://github.com/starknet-io/starknet.js/commit/52424df0f3dee61ab477bf06adddca189ac313f7))
+
+### BREAKING CHANGES
+
+- v2hash, ETransactionVersion2, Details,
+  InvocationsDetails.maxFee and TransactionHashPrefix.DEPLOY are removed.
+  See the v10 to v11 migration guide, section 8.
+
+# [11.0.0-beta.3](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.2...v11.0.0-beta.3) (2026-08-20)
+
+### Features
+
+- **receipt:** remove the deprecated ReceiptTx class ([e57933c](https://github.com/starknet-io/starknet.js/commit/e57933cc491249b5b1593e84b4d90750e9bdf7dc))
+
+### BREAKING CHANGES
+
+- **receipt:** remove the deprecated ReceiptTx class
+
+# [11.0.0-beta.2](https://github.com/starknet-io/starknet.js/compare/v11.0.0-beta.1...v11.0.0-beta.2) (2026-08-19)
+
+- feat(cairo)!: remove the deprecated string helpers, add CairoBytes31.fromText ([49331fe](https://github.com/starknet-io/starknet.js/commit/49331fe4ffc002c6adf711c0484a4f5b70954fc9))
+
+### BREAKING CHANGES
+
+- shortString.encodeShortString(), shortString.decodeShortString(),
+  CairoFelt() and encode.utf8ToArray() are removed. Use
+  CairoBytes31.fromText(text).toHexString(), new CairoBytes31(felt).decodeUtf8(),
+  CairoFelt252 and encode.utf8ToUint8Array(). cairo.felt() no longer accepts text,
+  booleans or non-integer numbers.
+
+# [11.0.0-beta.1](https://github.com/starknet-io/starknet.js/compare/v10.7.0...v11.0.0-beta.1) (2026-08-17)
+
+- feat!: starknet.js v11 ([0e360fd](https://github.com/starknet-io/starknet.js/commit/0e360fd7cf29546b9979bd201f0d77fb9817147f))
+
+### Bug Fixes
+
+- **test:** detect devnet by asking the node, not by the absence of a url ([62b3944](https://github.com/starknet-io/starknet.js/commit/62b39442812278592e6831ccb3d7f6fc917eb621))
+- **ws:** tolerate an unclean close, and run the suite on devnet ([5c706f0](https://github.com/starknet-io/starknet.js/commit/5c706f0b59ebd17ed13a73a381199731630a4ec9))
+- **ws:** webSocketProvider.create() typing, and the transport documentation ([00dcc5c](https://github.com/starknet-io/starknet.js/commit/00dcc5c6938af0d784f7b5fef9c47b229f365519))
+
+### Features
+
+- **channel:** carry requests and subscriptions over one WebSocket transport ([6344efc](https://github.com/starknet-io/starknet.js/commit/6344efc17ffdaf389419b35a9ce803fc539b626b))
+- **channel:** route RPC requests through a pluggable transport ([5af8a51](https://github.com/starknet-io/starknet.js/commit/5af8a5162bdcbbc414031447d8be856e263238ad))
+- **provider:** deprecate the Provider alias in favour of RpcProvider ([08dad8c](https://github.com/starknet-io/starknet.js/commit/08dad8c8f50bec207a67622fd9253cce3f41a796))
+- **stark:** add randomFelt and randomStarkPrivateKey generators ([04c612e](https://github.com/starknet-io/starknet.js/commit/04c612e7f5bc1913607e8fcd6807677dba8b90fc))
+- **test:** one npm test, four URL-driven categories ([4e8e2c6](https://github.com/starknet-io/starknet.js/commit/4e8e2c61db1d2939799dfa042a8ba46ef270683e))
+- **ws:** webSocketProvider, one socket for requests and subscriptions ([2af307a](https://github.com/starknet-io/starknet.js/commit/2af307a13421b67349216730e2ca4cd09aba39a2))
+
+### BREAKING CHANGES
+
+- @noble/curves, @noble/hashes and @scure/starknet bumped to 2.x. WeierstrassSignatureType is now weierstrass.ECDSASignature, a plain {r, s} object instead of the v1 signature class.
+
 # [10.8.0](https://github.com/starknet-io/starknet.js/compare/v10.7.6...v10.8.0) (2026-09-10)
 
 ### Bug Fixes

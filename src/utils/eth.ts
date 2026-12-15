@@ -1,4 +1,4 @@
-import { secp256k1 } from '@noble/curves/secp256k1';
+import { secp256k1 } from '@noble/curves/secp256k1.js';
 
 import { addHexPrefix, buf2hex, removeHexPrefix, sanitizeHex } from './encode';
 import type { BigNumberish } from '../types';
@@ -11,12 +11,12 @@ import assert from './assert';
  * @returns an Hex string
  * @example
  * ```typescript
- * const myPK: string = randomAddress()
+ * const myPK: string = ethRandomPrivateKey()
  * // result = "0xf04e69ac152fba37c02929c2ae78c9a481461dda42dbc6c6e286be6eb2a8ab83"
  * ```
  */
 export function ethRandomPrivateKey(): string {
-  return sanitizeHex(buf2hex(secp256k1.utils.randomPrivateKey()));
+  return sanitizeHex(buf2hex(secp256k1.utils.randomSecretKey()));
 }
 
 /**
@@ -30,7 +30,7 @@ export function ethRandomPrivateKey(): string {
  * ```
  */
 export function validateAndParseEthAddress(address: BigNumberish): string {
-  assertInRange(address, ZERO, 2n ** 160n - 1n, 'Ethereum Address ');
+  assertInRange(address, ZERO, 2n ** 160n - 1n, 'Ethereum Address');
   const result = addHexPrefix(removeHexPrefix(toHex(address)).padStart(40, '0'));
   assert(Boolean(result.match(/^(0x)?[0-9a-f]{40}$/)), 'Invalid Ethereum Address Format');
   return result;

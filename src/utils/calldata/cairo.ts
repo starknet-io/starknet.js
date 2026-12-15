@@ -12,11 +12,15 @@ import {
   Uint256,
   Uint512,
 } from '../../types';
-import { CairoFelt } from '../cairoDataTypes/felt';
+import { CairoFelt252 } from '../cairoDataTypes/felt';
 import { CairoUint256 } from '../cairoDataTypes/uint256';
 import { CairoUint512 } from '../cairoDataTypes/uint512';
+import { CairoUint96 } from '../cairoDataTypes/uint96';
+import { isBigNumberish } from '../num';
+import { isNumber } from '../typed';
 
 // Intended for internal usage, maybe should be exported somewhere else and not exported to utils
+// Cairo 0 specific: when Cairo 0 support is dropped, remove this function.
 /**
  * Checks if the given name ends with "_len".
  *
@@ -24,6 +28,8 @@ import { CairoUint512 } from '../cairoDataTypes/uint512';
  * @returns - True if the name ends with "_len", false otherwise.
  */
 export const isLen = (name: string) => /_len$/.test(name);
+// Cairo 0 specific: when Cairo 0 support is dropped, remove the `'felt'` test.
+// `felt` is the Cairo 0 name of `core::felt252`.
 /**
  * Checks if a given type is felt.
  *
@@ -31,6 +37,8 @@ export const isLen = (name: string) => /_len$/.test(name);
  * @returns - True if the type is felt, false otherwise.
  */
 export const isTypeFelt = (type: string) => type === 'felt' || type === 'core::felt252';
+// Cairo 0 specific: when Cairo 0 support is dropped, remove the `*` test.
+// `felt*` is how Cairo 0 writes an array.
 /**
  * Checks if the given type is an array type.
  *
@@ -49,6 +57,7 @@ export const isTypeArray = (type: string) =>
  * @returns - `true` if the type is a tuple type, otherwise `false`.
  */
 export const isTypeTuple = (type: string) => type.startsWith('(') && type.endsWith(')');
+// Cairo 0 specific: when Cairo 0 support is dropped, remove this function.
 /**
  * Checks whether a given type is a named tuple.
  *
@@ -145,8 +154,7 @@ export const isTypeEthAddress = (type: string) => type === ETH_ADDRESS;
  * @param {string} type - The type to check.
  * @returns - True if the given type is equal to u96, false otherwise.
  */
-export const isTypeU96 = (type: string) =>
-  type === 'core::internal::bounded_int::BoundedInt::<0, 79228162514264337593543950335>';
+export const isTypeU96 = (type: string) => type === CairoUint96.abiSelectorBoundedInt;
 
 export const isTypeSecp256k1Point = (type: string) => type === Literal.Secp256k1Point;
 
@@ -159,11 +167,15 @@ export const isCairo1Type = (type: string) => type.includes('::');
  * @returns - The array type.
  */
 export const getArrayType = (type: string) => {
+  // Cairo 0 specific: when Cairo 0 support is dropped, keep only the Cairo 1 branch.
+  // `felt*` is how Cairo 0 writes an array.
   return isCairo1Type(type)
     ? type.substring(type.indexOf('<') + 1, type.lastIndexOf('>'))
     : type.replaceAll('*', '');
 };
 
+// Cairo 0 specific: when Cairo 0 support is dropped, keep this function only if Starknet still
+// holds Cairo 0 contracts; otherwise remove it.
 /**
  * Test if an ABI comes from a Cairo 1 contract
  * @param abi representing the interface of a Cairo contract
@@ -197,10 +209,21 @@ export function isTypeNonZero(type: string): boolean {
 }
 
 /**
- * Return ContractVersion (Abi version) based on Abi
- * or undefined for unknown version
- * @param abi
- * @returns string
+ * Guess the Cairo version and the compiler version of a contract from the shape of its abi.
+ *
+ * The compiler version is only a guess: '2' when the abi has an `interface` entry, '1' for
+ * another Cairo 1 abi. The guess is wrong for a contract compiled by Cairo 2 that has no
+ * `interface` entry (no external function, or functions declared one by one with
+ * `#[external(v0)]`): the answer is '1'.
+ * For a declared class, `provider.getContractVersion` gives the real compiler version: it reads
+ * it in the Sierra program.
+ * @param abi the abi of the contract
+ * @returns the versions; `undefined` when the abi does not tell
+ * @example
+ * ```typescript
+ * const version = cairo.getAbiContractVersion(myAbi);
+ * // version = { cairo: '1', compiler: '2' }
+ * ```
  */
 export function getAbiContractVersion(abi: Abi): ContractVersion {
   // determine by interface for "Cairo 1.2"
@@ -223,6 +246,8 @@ export function getAbiContractVersion(abi: Abi): ContractVersion {
   if (isCairo1Type(io[0].type)) {
     return { cairo: '1', compiler: '1' };
   }
+  // Cairo 0 specific: when Cairo 0 support is dropped, keep this result only if Starknet still
+  // holds Cairo 0 contracts; otherwise remove it.
   return { cairo: '0', compiler: '0' };
 }
 
@@ -269,8 +294,30 @@ export const tuple = (
 
 /**
  * Create felt Cairo type (cairo type helper)
- * @returns format: felt-string
+ *
+ * **Accepted:** a whole number, in any of the forms the `BigNumberish` type covers — a `number`, a
+ * `bigint`, a hexadecimal string (`'0x101'`) or a decimal string (`'257'`).
+ *
+ * **Refused:** everything else, and text in particular. A `felt252` is a field element, not a
+ * string type, so a text argument is an error rather than something to encode silently — which
+ * also removes a trap: `'-123'` used to come back as `758198835`, the text `-123`. To carry text
+ * in a felt252, encode it explicitly with `CairoBytes31.fromText()`. Booleans are refused for the
+ * same reason, and so are non-integer numbers.
+ * @param {BigNumberish} it a whole number, as a number, a bigint, a hex string or a decimal string
+ * @returns {string} the felt as a decimal string
+ * @example
+ * ```typescript
+ * const result = felt('0x101');
+ * // result = "257"
+ * ```
  */
 export function felt(it: BigNumberish): string {
-  return CairoFelt(it);
+  if (!isBigNumberish(it) || (isNumber(it) && !Number.isInteger(it))) {
+    throw new Error(
+      `${it} can't be computed by felt(): only a whole number of type BigNumberish is accepted — a number, a bigint, a hex string or a decimal string. To carry text in a felt252, encode it with CairoBytes31.fromText(text).toHexString()`
+    );
+  }
+  const val = BigInt(it);
+  CairoFelt252.assertRange(val);
+  return val.toString();
 }

@@ -7,7 +7,7 @@ import {
   ZERO,
 } from '../global/constants';
 import { logger } from '../global/logger';
-import { Provider } from '../provider';
+import { RpcProvider } from '../provider';
 import { ETransactionVersion, ETransactionVersion3 } from '../provider/types/spec.type';
 import { Signer, type SignerInterface } from '../signer';
 import {
@@ -15,6 +15,7 @@ import {
   OutsideExecutionVersion,
 } from '../types';
 import type {
+  Abi,
   AccountInvocations,
   AccountInvocationsFactoryDetails,
   AccountOptions,
@@ -35,8 +36,6 @@ import type {
   DeployTransactionReceiptResponse,
   EstimateFeeResponseOverhead,
   EstimateFeeBulk,
-  ExecutableUserTransaction,
-  ExecutionParameters,
   Invocation,
   Invocations,
   InvocationsDetailsWithNonce,
@@ -47,35 +46,30 @@ import type {
   OutsideExecution,
   OutsideExecutionOptions,
   OutsideTransaction,
-  PaymasterDetails,
-  PaymasterFeeEstimate,
-  PreparedTransaction,
   Signature,
   SimulateTransactionDetails,
   SimulateTransactionOverheadResponse,
   TypedData,
   UniversalDeployerContractPayload,
   UniversalDetails,
-  UserTransaction,
   waitForTransactionOptions,
   RPC,
 } from '../types';
 import { ETransactionType } from '../types/api';
 import { CallData } from '../utils/calldata';
 import { extractContractHashes, isSierra } from '../utils/contract';
-import { calculateContractAddressFromHash } from '../utils/hash';
+import { calculateContractAddressFromHash, computeContractClassHash } from '../utils/hash';
 import { isHex, toBigInt, toHex } from '../utils/num';
 import {
   buildExecuteFromOutsideCall,
   getOutsideCall,
   getTypedData,
 } from '../utils/outsideExecution';
-import { parseContract } from '../utils/provider';
+import { extractAbi, parseContract } from '../utils/provider';
 import { supportsInterface } from '../utils/src5';
 import {
-  randomAddress,
+  randomFelt,
   resourceBoundsToEstimateFeeResponse,
-  signatureToHexArray,
   toFeeVersion,
   toTransactionVersion,
   v3Details,
@@ -84,36 +78,40 @@ import { getExecuteCalldata } from '../utils/transaction/transaction';
 import { isString, isUndefined } from '../utils/typed';
 import { getMessageHash } from '../utils/typedData';
 import { type AccountInterface } from './interface';
-import { type PaymasterInterface, PaymasterRpc } from '../paymaster';
-import { assertPaymasterTransactionSafety } from '../utils/paymaster';
 import assert from '../utils/assert';
 import { defaultDeployer, Deployer } from '../deployer';
+import { compileConstructorCalldata } from '../deployer/compileConstructorCalldata';
 import type { TipType } from '../provider/modules/tip';
 import { PluginManager } from '../plugins/manager';
 import { defaultPlugins } from '../plugins/defaults';
 import type { StarknetIdAccountMethods } from '../plugins/starknet-id';
 import type { BrotherIdProviderMethods } from '../plugins/brother-id';
 import type { FastExecuteAccountMethods } from '../plugins/fast-execute';
+import { applyPaymasterOption, type PaymasterAccountMethods } from '../plugins/paymaster';
 
 // Same-module declaration merging surfaces the default plugin methods on the
 // Account type. This must live here (next to the class) rather than in a
 // `declare module '../account/default'` block, because cross-module augmentation
 // with relative paths does not survive the bundled `.d.ts` emitted by tsup.
 export interface Account
-  extends StarknetIdAccountMethods, BrotherIdProviderMethods, FastExecuteAccountMethods {}
+  extends
+    StarknetIdAccountMethods,
+    BrotherIdProviderMethods,
+    FastExecuteAccountMethods,
+    PaymasterAccountMethods {}
 
 export class Account implements AccountInterface {
-  public provider: Provider;
+  public provider: RpcProvider;
 
   public signer: SignerInterface;
 
   public address: string;
 
+  // Cairo 0 specific: when Cairo 0 support is dropped, keep this property only if Starknet still
+  // holds Cairo 0 contracts, to refuse a Cairo 0 account; otherwise remove it.
   public cairoVersion: CairoVersion;
 
   readonly transactionVersion: typeof ETransactionVersion.V3;
-
-  public paymaster: PaymasterInterface;
 
   public deployer: Deployer;
 
@@ -132,7 +130,7 @@ export class Account implements AccountInterface {
       paymaster,
       defaultTipType,
     } = options;
-    this.provider = provider instanceof Provider ? provider : new Provider(provider);
+    this.provider = provider instanceof RpcProvider ? provider : new RpcProvider(provider);
     this.address = address.toLowerCase();
     this.signer = isString(signer) || signer instanceof Uint8Array ? new Signer(signer) : signer;
 
@@ -140,13 +138,16 @@ export class Account implements AccountInterface {
       this.cairoVersion = cairoVersion.toString() as CairoVersion;
     }
     this.transactionVersion = transactionVersion ?? config.get('transactionVersion');
-    this.paymaster = paymaster ? new PaymasterRpc(paymaster) : new PaymasterRpc({ mute: true });
     this.deployer = options.deployer ?? defaultDeployer;
     this.defaultTipType = defaultTipType ?? config.get('defaultTipType');
 
-    // Initialize account-level plugin manager and install plugins
+    // Initialize account-level plugin manager and install plugins. The paymaster option wins
+    // over the plugins option: see applyPaymasterOption.
     this.accountPluginManager = new PluginManager();
-    const plugins = options.plugins === false ? [] : (options.plugins ?? defaultPlugins);
+    const plugins = applyPaymasterOption(
+      options.plugins === false ? [] : (options.plugins ?? defaultPlugins),
+      paymaster
+    );
     plugins.forEach((plugin) => {
       this.accountPluginManager.installOnAccount(plugin, this);
     });
@@ -171,6 +172,8 @@ export class Account implements AccountInterface {
     }
   }
 
+  // Cairo 0 specific: when Cairo 0 support is dropped, if Starknet still holds Cairo 0 contracts,
+  // make this method refuse a Cairo 0 account with a clear error; otherwise remove it.
   /**
    * Retrieves the Cairo version from the network and sets `cairoVersion` if not already set in the constructor.
    * @param classHash if provided detects Cairo version from classHash, otherwise from the account address
@@ -183,7 +186,7 @@ export class Account implements AccountInterface {
       this.cairoVersion = cairo;
     }
     return this.cairoVersion;
-  } // TODO: TT Cairo version is still needed for invoke on existing contracts
+  }
 
   public async estimateInvokeFee(
     calls: AllowArray<Call>,
@@ -199,6 +202,8 @@ export class Account implements AccountInterface {
     payload: DeclareContractPayload,
     details: UniversalDetails = {}
   ): Promise<EstimateFeeResponseOverhead> {
+    // Cairo 0 specific: when Cairo 0 support is dropped, keep this check only if Starknet still
+    // holds Cairo 0 contracts; otherwise remove it.
     assert(
       isSierra(payload.contract),
       'Declare fee estimation is not supported for Cairo0 contracts'
@@ -220,10 +225,15 @@ export class Account implements AccountInterface {
       addressSalt = 0,
       constructorCalldata = [],
       contractAddress,
-    }: DeployAccountContractPayload,
+      abi,
+    }: DeployAccountContractPayload & { abi?: Abi },
     details: UniversalDetails = {}
   ): Promise<EstimateFeeResponseOverhead> {
-    const compiledCalldata = CallData.compile(constructorCalldata);
+    // Without an abi, the calldata is compiled as before. `compileConstructorCalldata` would
+    // change one case: it unwraps a compiled calldata given inside an array (`[calldata]`).
+    const compiledCalldata = abi
+      ? compileConstructorCalldata(constructorCalldata, abi)
+      : CallData.compile(constructorCalldata);
     const contractAddressFinal =
       contractAddress ??
       calculateContractAddressFromHash(addressSalt, classHash, compiledCalldata, 0);
@@ -269,7 +279,7 @@ export class Account implements AccountInterface {
         toTransactionVersion(
           toFeeVersion(this.transactionVersion) || ETransactionVersion3.F3,
           version
-        ), // sierra
+        ),
       ],
       nonce,
       blockIdentifier,
@@ -446,6 +456,9 @@ export class Account implements AccountInterface {
    * First check if contract is already declared, if not declare it
    * If contract already declared returned transaction_hash is ''.
    * Method will pass even if contract is already declared
+   *
+   * A given `classHash` is used as is to look for the class on the node, without being checked
+   * against `contract`, to save time.
    * @param transactionsDetail (optional)
    */
   public async declareIfNot(
@@ -471,6 +484,8 @@ export class Account implements AccountInterface {
     payload: DeclareContractPayload,
     details: UniversalDetails = {}
   ): Promise<DeclareContractResponse> {
+    // Cairo 0 specific: when Cairo 0 support is dropped, keep this check only if Starknet still
+    // holds Cairo 0 contracts; otherwise remove it.
     assert(isSierra(payload.contract), SYSTEM_MESSAGES.declareNonSierra);
 
     const declareContractPayload = extractContractHashes(
@@ -544,14 +559,48 @@ export class Account implements AccountInterface {
     payload: DeclareAndDeployContractPayload,
     details: UniversalDetails & waitForTransactionOptions = {}
   ): Promise<DeclareDeployUDCResponse> {
-    let declare = await this.declareIfNot(payload, details);
-    if (declare.transaction_hash !== '') {
+    if (payload.abi) {
+      logger.warn(
+        'The "abi" field is ignored: the ABI is taken from "contract". This field will be removed in v12.'
+      );
+    }
+    // The constructor calldata is checked with the abi of `contract` before the declaration,
+    // so that a wrong constructor call fails before any transaction is sent.
+    const abi = extractAbi(await parseContract(payload.contract));
+    const constructorCalldata = compileConstructorCalldata(payload.constructorCalldata, abi);
+    // A given classHash must be the one of `contract`. Otherwise `declareIfNot` could find another
+    // class on the node, and this method would deploy it with a calldata checked for this one.
+    // Once checked, the hash is passed on, so that the steps below do not compute it again.
+    // `null` counts as no classHash, as in `extractContractHashes`.
+    const classHash = computeContractClassHash(payload.contract);
+    if (
+      payload.classHash !== undefined &&
+      payload.classHash !== null &&
+      toBigInt(payload.classHash) !== toBigInt(classHash)
+    ) {
+      throw Error(
+        `The given classHash ${payload.classHash} is not the class hash of "contract": ${classHash}`
+      );
+    }
+
+    let declare = await this.declareIfNot({ ...payload, classHash }, details);
+    const declarationSent = declare.transaction_hash !== '';
+    if (declarationSent) {
       const tx = await this.provider.waitForTransaction(declare.transaction_hash, details);
       declare = { ...declare, ...tx };
     }
+    // A given nonce was used by the declaration: the deployment, the second transaction, takes
+    // the next one. Without a given nonce, each transaction gets the current one from the node.
+    // `null` counts as no nonce, as in `getNonceSafe`.
+    const deployDetails =
+      declarationSent && details.nonce !== undefined && details.nonce !== null
+        ? { ...details, nonce: toBigInt(details.nonce) + 1n }
+        : details;
+    // The calldata is already compiled, so the deployer needs no abi.
+    // `abi: undefined` makes sure the ignored one does not reach it.
     const deploy = await this.deployContract(
-      { ...payload, classHash: declare.class_hash },
-      details
+      { ...payload, classHash: declare.class_hash, constructorCalldata, abi: undefined },
+      deployDetails
     );
     return { declare: { ...declare }, deploy };
   }
@@ -564,10 +613,15 @@ export class Account implements AccountInterface {
       constructorCalldata = [],
       addressSalt = 0,
       contractAddress: providedContractAddress,
-    }: DeployAccountContractPayload,
+      abi,
+    }: DeployAccountContractPayload & { abi?: Abi },
     details: UniversalDetails = {}
   ): Promise<DeployContractResponse> {
-    const compiledCalldata = CallData.compile(constructorCalldata); // TODO: TT check if we should add abi here to safe compile
+    // Without an abi, the calldata is compiled as before. `compileConstructorCalldata` would
+    // change one case: it unwraps a compiled calldata given inside an array (`[calldata]`).
+    const compiledCalldata = abi
+      ? compileConstructorCalldata(constructorCalldata, abi)
+      : CallData.compile(constructorCalldata);
     const contractAddress =
       providedContractAddress ??
       calculateContractAddressFromHash(addressSalt, classHash, compiledCalldata, 0);
@@ -584,6 +638,7 @@ export class Account implements AccountInterface {
           constructorCalldata,
           addressSalt,
           contractAddress,
+          abi,
         },
         detailsWithTip
       );
@@ -704,7 +759,7 @@ export class Account implements AccountInterface {
    * ```
    */
   public async getSnip9Nonce(): Promise<string> {
-    const nonce = randomAddress();
+    const nonce = randomFelt();
     const isValidNonce = await this.isValidSnip9Nonce(nonce);
     if (!isValidNonce) {
       return this.getSnip9Nonce();
@@ -892,10 +947,15 @@ export class Account implements AccountInterface {
       addressSalt = 0,
       constructorCalldata = [],
       contractAddress: providedContractAddress,
-    }: DeployAccountContractPayload,
+      abi,
+    }: DeployAccountContractPayload & { abi?: Abi },
     details: InvocationsSignerDetails
   ): Promise<DeployAccountContractTransaction> {
-    const compiledCalldata = CallData.compile(constructorCalldata);
+    // Without an abi, the calldata is compiled as before. `compileConstructorCalldata` would
+    // change one case: it unwraps a compiled calldata given inside an array (`[calldata]`).
+    const compiledCalldata = abi
+      ? compileConstructorCalldata(constructorCalldata, abi)
+      : CallData.compile(constructorCalldata);
     const contractAddress =
       providedContractAddress ??
       calculateContractAddressFromHash(addressSalt, classHash, compiledCalldata, 0);
@@ -1011,6 +1071,8 @@ export class Account implements AccountInterface {
           };
         }
         if (transaction.type === ETransactionType.DECLARE) {
+          // Cairo 0 specific: when Cairo 0 support is dropped, keep this check only if Starknet
+          // still holds Cairo 0 contracts; otherwise remove it.
           assert(
             isSierra(txPayload.contract),
             'Declare fee estimation is not supported for Cairo0 contracts'
@@ -1033,128 +1095,5 @@ export class Account implements AccountInterface {
         throw Error(`accountInvocationsFactory: unsupported transaction type: ${transaction}`);
       })
     ) as Promise<AccountInvocations>;
-  }
-
-  /*
-   * SNIP-29 Paymaster
-   */
-
-  public async buildPaymasterTransaction(
-    calls: Call[],
-    paymasterDetails: PaymasterDetails
-  ): Promise<PreparedTransaction> {
-    // If the account isn't deployed, we can't call the supportsInterface function to know if the account is compatible with SNIP-9
-    if (!paymasterDetails.deploymentData) {
-      const snip9Version = await this.getSnip9Version();
-      if (snip9Version === OutsideExecutionVersion.UNSUPPORTED) {
-        throw Error('Account is not compatible with SNIP-9');
-      }
-    }
-    const parameters: ExecutionParameters = {
-      version: '0x1',
-      feeMode: paymasterDetails.feeMode,
-      timeBounds: paymasterDetails.timeBounds,
-    };
-    let transaction: UserTransaction;
-    if (paymasterDetails.deploymentData) {
-      if (calls.length > 0) {
-        transaction = {
-          type: 'deploy_and_invoke',
-          invoke: { userAddress: this.address, calls },
-          deployment: paymasterDetails.deploymentData,
-        };
-      } else {
-        transaction = {
-          type: 'deploy',
-          deployment: paymasterDetails.deploymentData,
-        };
-      }
-    } else {
-      transaction = {
-        type: 'invoke',
-        invoke: { userAddress: this.address, calls },
-      };
-    }
-    return this.paymaster.buildTransaction(transaction, parameters);
-  }
-
-  public async estimatePaymasterTransactionFee(
-    calls: Call[],
-    paymasterDetails: PaymasterDetails
-  ): Promise<PaymasterFeeEstimate> {
-    const preparedTransaction = await this.buildPaymasterTransaction(calls, paymasterDetails);
-    return preparedTransaction.fee;
-  }
-
-  public async preparePaymasterTransaction(
-    preparedTransaction: PreparedTransaction
-  ): Promise<ExecutableUserTransaction> {
-    let transaction: ExecutableUserTransaction;
-    switch (preparedTransaction.type) {
-      case 'deploy_and_invoke': {
-        const signature = await this.signMessage(preparedTransaction.typed_data);
-        transaction = {
-          type: 'deploy_and_invoke',
-          invoke: {
-            userAddress: this.address,
-            typedData: preparedTransaction.typed_data,
-            signature: signatureToHexArray(signature),
-          },
-          deployment: preparedTransaction.deployment,
-        };
-        break;
-      }
-      case 'invoke': {
-        const signature = await this.signMessage(preparedTransaction.typed_data);
-        transaction = {
-          type: 'invoke',
-          invoke: {
-            userAddress: this.address,
-            typedData: preparedTransaction.typed_data,
-            signature: signatureToHexArray(signature),
-          },
-        };
-        break;
-      }
-      case 'deploy': {
-        transaction = {
-          type: 'deploy',
-          deployment: preparedTransaction.deployment,
-        };
-        break;
-      }
-      default:
-        throw Error('Invalid transaction type');
-    }
-    return transaction;
-  }
-
-  public async executePaymasterTransaction(
-    calls: Call[],
-    paymasterDetails: PaymasterDetails,
-    maxFeeInGasToken?: BigNumberish
-  ): Promise<InvokeFunctionResponse> {
-    // Build the transaction
-    const preparedTransaction = await this.buildPaymasterTransaction(calls, paymasterDetails);
-
-    // Check the transaction is safe
-    // Check chain binding, gas fee value & gas token address
-    // Check that provided calls and builded calls are strictly equal
-    assertPaymasterTransactionSafety(
-      preparedTransaction,
-      calls,
-      paymasterDetails,
-      await this.provider.getChainId(),
-      maxFeeInGasToken
-    );
-
-    // Prepare the transaction, tx is safe here
-    const transaction: ExecutableUserTransaction =
-      await this.preparePaymasterTransaction(preparedTransaction);
-
-    // Execute the transaction
-    return this.paymaster
-      .executeTransaction(transaction, preparedTransaction.parameters)
-      .then((response) => ({ transaction_hash: response.transaction_hash }));
   }
 }

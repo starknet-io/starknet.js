@@ -16,6 +16,8 @@ export const TEXT_TO_FELT_MAX_LEN = 31;
 export const ZERO = 0n;
 export const MASK_250 = 2n ** 250n - 1n; // 2 ** 250 - 1
 export const MASK_31 = 2n ** 31n - 1n; // 2 ** 31 - 1
+// Cairo 0 specific: when Cairo 0 support is dropped, remove this constant.
+// Only the Cairo 0 class hash uses it.
 export const API_VERSION = ZERO;
 export const PRIME = 2n ** 251n + 17n * 2n ** 192n + 1n;
 
@@ -42,6 +44,26 @@ export const RANGE_I32 = range(-(2n ** 31n), 2n ** 31n - 1n);
 export const RANGE_I64 = range(-(2n ** 63n), 2n ** 63n - 1n);
 export const RANGE_I128 = range(-(2n ** 127n), 2n ** 127n - 1n);
 
+// An Ethereum address, carried in a felt but only 160 bits wide
+// https://github.com/starkware-libs/starknet-specs/blob/29bab650be6b1847c92d4461d4c33008b5e50b1a/api/starknet_api_openrpc.json#L1259
+export const RANGE_ETH_ADDRESS = range(ZERO, 2n ** 160n - 1n);
+
+// A contract address is narrower than the field it lives in: an address is computed modulo
+// ADDR_BOUND, and `validateAndParseAddress` already refuses anything past it. The 252-bit bound
+// the RPC spec states is looser than both, and never the one that binds.
+export const RANGE_CONTRACT_ADDRESS = range(ZERO, ADDR_BOUND - 1n);
+
+// A class hash is narrower than the field too: the Cairo `ClassHash` type holds [0, 2^251), and
+// its conversion from a felt252 refuses anything past it. The 252-bit bound the RPC spec states is
+// looser, and never the one that binds either.
+// https://github.com/starkware-libs/cairo/blob/main/corelib/src/starknet/class_hash.cairo
+export const RANGE_CLASS_HASH = range(ZERO, 2n ** 251n - 1n);
+
+// A storage address has the same range as a class hash: the Cairo `StorageAddress` type holds
+// [0, 2^251), and its conversion from a felt252 refuses anything past it.
+// https://github.com/starkware-libs/cairo/blob/main/corelib/src/starknet/storage_access.cairo
+export const RANGE_STORAGE_ADDRESS = range(ZERO, 2n ** 251n - 1n);
+
 export const LegacyUDC = {
   ADDRESS: '0x041a78e741e5af2fec34b695679bc6891742439f7afb8484ecd7766661ad02bf',
   ENTRYPOINT: 'deployContract',
@@ -52,11 +74,45 @@ export const UDC = {
   ENTRYPOINT: 'deploy_contract',
 } as const;
 
-export const OutsideExecutionCallerAny = '0x414e595f43414c4c4552'; // encodeShortString('ANY_CALLER')
+export const OutsideExecutionCallerAny = '0x414e595f43414c4c4552'; // CairoBytes31.fromText('ANY_CALLER')
 export const SNIP9_V1_INTERFACE_ID =
   '0x68cfd18b92d1907b8ba3cc324900277f5a3622099431ea85dd8089255e4181';
 export const SNIP9_V2_INTERFACE_ID =
   '0x1d1144bb2138366ff28d8e9ab57456b1d332ac42196230c3a602003c89872';
+
+/**
+ * The most types that the `types` object of one typed data message (SNIP-12) may declare.
+ *
+ * Real messages declare a few types: an outside execution (SNIP-9) declares 3, the domain
+ * included. 64 leaves a wide margin above that. A higher limit would only let a message make each
+ * struct cost more to hash, or overflow the call stack with a long chain of types. So the hash
+ * functions of `typedData` refuse a message that declares more types than this.
+ */
+export const TYPED_DATA_MAX_TYPES = 64;
+
+/**
+ * The most work that hashing one typed data message (SNIP-12) may take, counted in felts.
+ *
+ * A message can come from someone you do not trust, and a small message can make the hash take
+ * minutes. So the hash functions of `typedData` give each hash this budget, and throw an error when
+ * the budget runs out.
+ *
+ * The hash spends:
+ * - 1 felt for each value: a struct field, an array element, an enum parameter, a merkle tree leaf;
+ * - for a value written as text (a `string`, a selector name, a number written in digits), 1 felt
+ *   for each 31 characters, but the first 2 felts are free. So a felt written in hex or in digits
+ *   still costs 1 felt;
+ * - 1 felt for each 31 characters of the type string of each struct.
+ *
+ * The value covers the largest outside execution (SNIP-9 V1 or V2) that Starknet accepts. A
+ * transaction carries at most 5,000 felts of calldata, so at most about 1,660 calls, and an
+ * outside execution V1 hashes them with about 13,300 felts. A higher value would only let a
+ * message keep the CPU busy longer.
+ *
+ * A message of revision 0 hashes with Pedersen, about 15 times slower for each felt than Poseidon
+ * (revision 1). So with the same budget, a revision 0 message can take about 15 times longer.
+ */
+export const TYPED_DATA_MAX_HASHED_FELTS = 13_500;
 
 // Ledger signer
 // 0x80
@@ -66,13 +122,6 @@ export const HARDENING_4BYTES = 2147483648n;
 
 // NOTE: the enum alias exports are made so both the 'const' and 'type' are reachable in the published '.d.ts' file,
 // otherwise the last export hides the preceding export with the same name in this file
-const _BaseUrl = {
-  SN_MAIN: 'https://alpha-mainnet.starknet.io',
-  SN_SEPOLIA: 'https://alpha-sepolia.starknet.io',
-} as const;
-type _BaseUrl = ValuesType<typeof _BaseUrl>;
-export { _BaseUrl as BaseUrl };
-
 const _NetworkName = {
   SN_MAIN: 'SN_MAIN',
   SN_SEPOLIA: 'SN_SEPOLIA',
@@ -81,18 +130,17 @@ type _NetworkName = ValuesType<typeof _NetworkName>;
 export { _NetworkName as NetworkName };
 
 const _StarknetChainId = {
-  SN_MAIN: '0x534e5f4d41494e', // encodeShortString('SN_MAIN'),
-  SN_SEPOLIA: '0x534e5f5345504f4c4941', // encodeShortString('SN_SEPOLIA')
+  SN_MAIN: '0x534e5f4d41494e', // CairoBytes31.fromText('SN_MAIN'),
+  SN_SEPOLIA: '0x534e5f5345504f4c4941', // CairoBytes31.fromText('SN_SEPOLIA')
 } as const;
 type _StarknetChainId = ValuesType<typeof _StarknetChainId>;
 export { _StarknetChainId as StarknetChainId };
 
 const _TransactionHashPrefix = {
-  DECLARE: '0x6465636c617265', // encodeShortString('declare'),
-  DEPLOY: '0x6465706c6f79', // encodeShortString('deploy'),
-  DEPLOY_ACCOUNT: '0x6465706c6f795f6163636f756e74', // encodeShortString('deploy_account'),
-  INVOKE: '0x696e766f6b65', // encodeShortString('invoke'),
-  L1_HANDLER: '0x6c315f68616e646c6572', // encodeShortString('l1_handler'),
+  DECLARE: '0x6465636c617265', // CairoBytes31.fromText('declare'),
+  DEPLOY_ACCOUNT: '0x6465706c6f795f6163636f756e74', // CairoBytes31.fromText('deploy_account'),
+  INVOKE: '0x696e766f6b65', // CairoBytes31.fromText('invoke'),
+  L1_HANDLER: '0x6c315f68616e646c6572', // CairoBytes31.fromText('l1_handler'),
 } as const;
 type _TransactionHashPrefix = ValuesType<typeof _TransactionHashPrefix>;
 export { _TransactionHashPrefix as TransactionHashPrefix };
@@ -106,11 +154,13 @@ const _SupportedRpcVersion = {
   '0.10.2': '0.10.2',
   '0.10.3': '0.10.3',
   '0.10.4': '0.10.4',
+  '0.10.5': '0.10.5',
   v0_9_0: '0.9.0',
   v0_10_0: '0.10.0',
   v0_10_2: '0.10.2',
   v0_10_3: '0.10.3',
   v0_10_4: '0.10.4',
+  v0_10_5: '0.10.5',
 } as const;
 type _SupportedRpcVersion = ValuesType<typeof _SupportedRpcVersion>;
 export { _SupportedRpcVersion as SupportedRpcVersion };
@@ -122,7 +172,8 @@ export type SupportedRpcVersion0_10 =
   | typeof _SupportedRpcVersion.v0_10_0
   | typeof _SupportedRpcVersion.v0_10_2
   | typeof _SupportedRpcVersion.v0_10_3
-  | typeof _SupportedRpcVersion.v0_10_4;
+  | typeof _SupportedRpcVersion.v0_10_4
+  | typeof _SupportedRpcVersion.v0_10_5;
 
 export type SupportedTransactionVersion = typeof ETransactionVersion.V3;
 export type SupportedCairoVersion = '1';
@@ -219,8 +270,14 @@ export const DEFAULT_GLOBAL_CONFIG: {
 };
 
 export const RPC_DEFAULT_NODES = {
-  SN_MAIN: [`https://api.zan.top/public/starknet-mainnet/rpc/`],
-  SN_SEPOLIA: [`https://api.zan.top/public/starknet-sepolia/rpc/`],
+  SN_MAIN: [
+    `https://api.zan.top/public/starknet-mainnet/rpc/`,
+    `https://mainnet.nodes.starknet.org/rpc/`,
+  ],
+  SN_SEPOLIA: [
+    `https://api.zan.top/public/starknet-sepolia/rpc/`,
+    `https://sepolia.nodes.starknet.org/rpc/`,
+  ],
 } as const;
 
 export const PAYMASTER_RPC_NODES = {
@@ -230,16 +287,14 @@ export const PAYMASTER_RPC_NODES = {
 
 // Default system messages
 export const SYSTEM_MESSAGES = {
-  legacyTxWarningMessage:
-    'You are using a deprecated transaction version (V0,V1,V2)!\nUpdate to the latest V3 transactions!',
-  legacyTxRPC08Message:
-    'RPC 0.8+ do not support legacy transactions, use RPC 0.8+ v3 transactions!',
+  nonV3Tx: 'Only V3 transactions are supported by RPC 0.9+',
   SWOldV3: 'RPC 0.7 V3 tx (improper resource bounds) not supported in RPC 0.8+',
   channelVersionMismatch:
     'Channel specification version is not compatible with the connected node Specification Version',
   unsupportedSpecVersion:
     'The connected node specification version is not supported by this library',
-  maxFeeInV3: 'maxFee is not supported in V3 transactions, use resourceBounds instead',
+  // Cairo 0 specific: when Cairo 0 support is dropped, keep this message only if Starknet still
+  // holds Cairo 0 contracts; otherwise remove it.
   declareNonSierra: 'Declaring non Sierra (Cairo0)contract using RPC 0.8+',
   unsupportedMethodForRpcVersion: 'Unsupported method for RPC version',
   txEvictedFromMempool: 'Transaction TTL, evicted from the mempool, try to increase the tip',

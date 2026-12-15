@@ -1,4 +1,4 @@
-import { RPC09, RPC0102, RPC0103, RPC0104 } from '../channel';
+import { RPC09, RPC0102, RPC0103, RPC0104, RPC0105 } from '../channel';
 import { StarknetChainId } from '../global/constants';
 import type {
   AccountInvocations,
@@ -40,7 +40,7 @@ import type {
   StorageResponse,
 } from '../types';
 import { TipAnalysisOptions, TipEstimate } from './modules/tip';
-import { RPCSPEC09, RPCSPEC0104 } from '../types/api';
+import { RPCSPEC09, RPCSPEC0105 } from '../types/api';
 import { RPCResponseParser } from './modules/responseParser';
 
 export abstract class ProviderInterface {
@@ -48,7 +48,8 @@ export abstract class ProviderInterface {
     | RPC09.RpcChannel
     | RPC0102.RpcChannel
     | RPC0103.RpcChannel
-    | RPC0104.RpcChannel;
+    | RPC0104.RpcChannel
+    | RPC0105.RpcChannel;
 
   public abstract responseParser: RPCResponseParser;
 
@@ -185,18 +186,28 @@ export abstract class ProviderInterface {
   ): Promise<Nonce>;
 
   /**
-   * Get the value of the storage (contract's variable) at the given address and key
+   * Get the value stored in one storage slot of a contract.
    *
-   * @param contractAddress
-   * @param key - from getStorageVarAddress('<STORAGE_VARIABLE_NAME>') (WIP)
+   * @param contractAddress - contract address
+   * @param key - address of the storage slot. For a variable that holds one felt, it is
+   * `hash.starknetKeccak(name)`. For the other cases, see the
+   * [Cairo book](https://www.starknet.io/cairo-book/ch101-01-00-contract-storage.html#addresses-of-storage-variables).
    * @param blockIdentifier - block identifier
-   * @returns the value of the storage variable
+   * @param responseFlags - `['INCLUDE_LAST_UPDATE_BLOCK']` also gives the last block that
+   * modified the slot. It needs a node that uses RPC spec 0.10. With RPC spec 0.9, the flag is
+   * ignored and `last_update_block` is 0.
+   * @returns `value` and `last_update_block`, which is 0 without `INCLUDE_LAST_UPDATE_BLOCK`
+   * @example
+   * ```typescript
+   * const result = await provider.getStorageAt(contractAddress, hash.starknetKeccak('balance'));
+   * // result = { value: '0x64', last_update_block: 0 }
+   * ```
    */
   public abstract getStorageAt(
     contractAddress: BigNumberish,
     key: BigNumberish,
     blockIdentifier?: BlockIdentifier,
-    responseFlags?: RPCSPEC0104.STORAGE_RESPONSE_FLAG[]
+    responseFlags?: RPCSPEC0105.STORAGE_RESPONSE_FLAG[]
   ): Promise<StorageResponse>;
 
   /**
@@ -247,7 +258,6 @@ export abstract class ProviderInterface {
    * @param details - optional details containing:
    * - nonce - optional nonce
    * - version - optional version
-   * - maxFee - optional maxFee
    * @returns response from addTransaction
    */
   public abstract invokeFunction(
@@ -264,7 +274,6 @@ export abstract class ProviderInterface {
    * @param details Invocation Details containing:
    * - nonce
    * - optional version
-   * - optional maxFee
    * @returns a confirmation of sending a transaction on the starknet contract
    */
   public abstract declareContract(
@@ -286,12 +295,14 @@ export abstract class ProviderInterface {
    * @param blockIdentifier - (optional) block identifier
    * @param skipValidate - (optional) skip cairo __validate__ method
    * @returns the estimated fee
-   * @deprecated Consider using getEstimateFeeBulk for multiple transactions
+   * @deprecated This method only calls `getEstimateFeeBulk` with one transaction. Use
+   * {@link ProviderInterface.getEstimateFeeBulk | getEstimateFeeBulk} instead (see the example).
+   * This method will be removed in a future major version, not before v13.
    * @example
    * ```typescript
    * const feeEstimate = await provider.getInvokeEstimateFee(invocation, details);
    * // Equivalent to:
-   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: ETransactionType.INVOKE, ...invocation, ...details }], options);
+   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: TransactionType.INVOKE, ...invocation, ...details }]);
    * ```
    * @remarks This method is an alias that calls getEstimateFeeBulk with a single transaction
    */
@@ -312,16 +323,17 @@ export abstract class ProviderInterface {
    * @param details - optional details containing:
    * - nonce
    * - version - optional version
-   * - optional maxFee
    * @param blockIdentifier - (optional) block identifier
    * @param skipValidate - (optional) skip cairo __validate__ method
    * @returns the estimated fee
-   * @deprecated Consider using getEstimateFeeBulk for multiple transactions
+   * @deprecated This method only calls `getEstimateFeeBulk` with one transaction. Use
+   * {@link ProviderInterface.getEstimateFeeBulk | getEstimateFeeBulk} instead (see the example).
+   * This method will be removed in a future major version, not before v13.
    * @example
    * ```typescript
    * const feeEstimate = await provider.getDeclareEstimateFee(transaction, details);
    * // Equivalent to:
-   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: ETransactionType.DECLARE, ...transaction, ...details }], options);
+   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: TransactionType.DECLARE, ...transaction, ...details }]);
    * ```
    * @remarks This method is an alias that calls getEstimateFeeBulk with a single transaction
    */
@@ -343,16 +355,17 @@ export abstract class ProviderInterface {
    * @param details - optional details containing:
    * - nonce
    * - version - optional version
-   * - optional maxFee
    * @param blockIdentifier - (optional) block identifier
    * @param skipValidate - (optional) skip cairo __validate__ method
    * @returns the estimated fee
-   * @deprecated Consider using getEstimateFeeBulk for multiple transactions
+   * @deprecated This method only calls `getEstimateFeeBulk` with one transaction. Use
+   * {@link ProviderInterface.getEstimateFeeBulk | getEstimateFeeBulk} instead (see the example).
+   * This method will be removed in a future major version, not before v13.
    * @example
    * ```typescript
    * const feeEstimate = await provider.getDeployAccountEstimateFee(transaction, details);
    * // Equivalent to:
-   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: ETransactionType.DEPLOY_ACCOUNT, ...transaction, ...details }], options);
+   * const [feeEstimate] = await provider.getEstimateFeeBulk([{ type: TransactionType.DEPLOY_ACCOUNT, ...transaction, ...details }]);
    * ```
    * @remarks This method is an alias that calls getEstimateFeeBulk with a single transaction
    */
@@ -436,7 +449,8 @@ export abstract class ProviderInterface {
    * @param contractAddress string
    * @param classHash undefined
    * @param options - getContractVersionOptions
-   *   - (optional) compiler - (default true) extract compiler version using type tactic from abi
+   *   - (optional) compiler - (default true) read the major version of the compiler in the Sierra
+   *     program (undefined when unknown, for example a compiler newer than 2.x)
    *   - (optional) blockIdentifier - block identifier
    */
   public abstract getContractVersion(
@@ -450,7 +464,8 @@ export abstract class ProviderInterface {
    * @param contractAddress undefined
    * @param classHash
    * @param options - getContractVersionOptions
-   *   - (optional) compiler - (default true) extract compiler version using type tactic from abi
+   *   - (optional) compiler - (default true) read the major version of the compiler in the Sierra
+   *     program (undefined when unknown, for example a compiler newer than 2.x)
    *   - (optional) blockIdentifier - block identifier
    */
   public abstract getContractVersion(
@@ -571,7 +586,7 @@ export abstract class ProviderInterface {
    */
   public abstract getTransactionTrace(
     txHash: BigNumberish
-  ): Promise<RPCSPEC0104.TRANSACTION_TRACE | RPCSPEC09.TRANSACTION_TRACE>;
+  ): Promise<RPCSPEC0105.TRANSACTION_TRACE | RPCSPEC09.TRANSACTION_TRACE>;
 
   /**
    * Get the status of a transaction
@@ -629,7 +644,7 @@ export abstract class ProviderInterface {
   public abstract estimateMessageFee(
     message: RPCSPEC09.L1Message,
     blockIdentifier?: BlockIdentifier
-  ): Promise<RPCSPEC0104.FEE_ESTIMATE | RPCSPEC09.MESSAGE_FEE_ESTIMATE>;
+  ): Promise<RPCSPEC0105.FEE_ESTIMATE | RPCSPEC09.MESSAGE_FEE_ESTIMATE>;
 
   /**
    * Get node synchronization status
@@ -643,8 +658,8 @@ export abstract class ProviderInterface {
    * @returns Events and pagination info
    */
   public abstract getEvents(
-    eventFilter: RPCSPEC0104.EventFilter | RPCSPEC09.EventFilter
-  ): Promise<RPCSPEC0104.EVENTS_CHUNK | RPCSPEC09.EVENTS_CHUNK>;
+    eventFilter: RPCSPEC0105.EventFilter | RPCSPEC09.EventFilter
+  ): Promise<RPCSPEC0105.EVENTS_CHUNK | RPCSPEC09.EVENTS_CHUNK>;
 
   /**
    * Verify in Starknet a signature of a TypedData object or of a given hash.
@@ -701,7 +716,7 @@ export abstract class ProviderInterface {
    */
   public abstract getL1MessagesStatus(
     transactionHash: BigNumberish
-  ): Promise<RPC.RPCSPEC0104.L1L2MessagesStatus | RPC.RPCSPEC09.L1L2MessagesStatus>;
+  ): Promise<RPC.RPCSPEC0105.L1L2MessagesStatus | RPC.RPCSPEC09.L1L2MessagesStatus>;
 
   /**
    * Get Merkle paths in state tries

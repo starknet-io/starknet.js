@@ -15,11 +15,14 @@ import {
   ValidateType,
 } from '../../types';
 import assert from '../assert';
+import { CairoFelt252 } from '../cairoDataTypes/felt';
+import { CairoFixedArray } from '../cairoDataTypes/fixedArray';
 import { toHex } from '../num';
 import { isBigInt } from '../typed';
 import { getSelectorFromName } from '../hash/selector';
 import { isLongText } from '../shortString';
 import { byteArrayFromString } from './byteArray';
+import { getAbiEnum, getAbiStruct } from './calldataUtils';
 import { felt, isCairo1Type, isLen } from './cairo';
 import {
   CairoCustomEnum,
@@ -29,17 +32,40 @@ import {
   CairoResultVariant,
 } from './enum';
 import formatter from './formatter';
-import { createAbiParser, isNoConstructorValid, ParsingStrategy } from './parser';
+import {
+  createAbiParser,
+  isNoConstructorValid,
+  type CairoTypeStrategy,
+  ParsingStrategy,
+} from './parser';
 import { AbiParserInterface } from './parser/interface';
 import orderPropsByAbi from './propertyOrder';
-import { parseCalldataField } from './requestParser';
-import responseParser from './responseParser';
-import validateFields from './validate';
 
 export * as cairo from './cairo';
 export * as byteArray from './byteArray';
 export { parseCalldataField } from './requestParser';
 export * from './parser';
+
+/**
+ * Error for a method that the abi does not have. For the constructor, the words are the ones of
+ * the node, which refuses the same calldata.
+ * @param {string} method the method looked for in the abi
+ * @returns {Error} the error to throw
+ * @example
+ * ```typescript
+ * const result = methodNotInAbiError('constructor');
+ * // result.message = 'Cannot pass calldata to a contract with no constructor'
+ * const result2 = methodNotInAbiError('transferr');
+ * // result2.message = 'Method "transferr" not found in abi'
+ * ```
+ */
+function methodNotInAbiError(method: string): Error {
+  return Error(
+    method === 'constructor'
+      ? 'Cannot pass calldata to a contract with no constructor'
+      : `Method "${method}" not found in abi`
+  );
+}
 
 export class CallData {
   abi: Abi;
@@ -50,7 +76,7 @@ export class CallData {
 
   protected readonly enums: AbiEnums;
 
-  constructor(abi: Abi, parsingStrategy?: ParsingStrategy) {
+  constructor(abi: Abi, parsingStrategy?: ParsingStrategy | CairoTypeStrategy) {
     this.structs = CallData.getAbiStruct(abi);
     this.enums = CallData.getAbiEnum(abi);
     this.parser = createAbiParser(abi, parsingStrategy);
@@ -69,6 +95,8 @@ export class CallData {
       const invocableFunctionNames = this.abi
         .filter((abi) => {
           if (abi.type !== 'function') return false;
+          // Cairo 0 specific: when Cairo 0 support is dropped, remove the `stateMutability` test.
+          // A Cairo 0 abi spells it `stateMutability`, a Cairo 1 abi `state_mutability`.
           const isView = abi.stateMutability === 'view' || abi.state_mutability === 'view';
           return type === ValidateType.INVOKE ? !isView : isView;
         })
@@ -79,15 +107,20 @@ export class CallData {
       );
     }
 
-    // get requested method from abi
+    // get requested method from abi. The constructor is found by its name only, as in `compile`:
+    // a Cairo V1 abi declares it as a `function` named `constructor`, a Cairo V2 abi as a
+    // `constructor` entry.
     const abiMethod = this.abi.find((abi) =>
       type === ValidateType.DEPLOY
-        ? abi.name === method && abi.type === 'constructor'
+        ? abi.name === method
         : abi.name === method && abi.type === 'function'
     ) as FunctionAbi;
 
     if (isNoConstructorValid(method, args, abiMethod)) {
       return;
+    }
+    if (!abiMethod) {
+      throw methodNotInAbiError(method);
     }
 
     // validate arguments length
@@ -98,8 +131,10 @@ export class CallData {
       );
     }
 
-    // validate parameters
-    validateFields(abiMethod, args, this.structs, this.enums);
+    // Validate the parameters by compiling them and throwing the felts away. Building a Cairo type
+    // is what refuses a value that does not fit, so there is nothing a separate pass could catch
+    // that this does not — and the message is the one `compile` would have given.
+    this.compile(method, args as RawArgs);
   }
 
   /**
@@ -122,6 +157,9 @@ export class CallData {
     if (isNoConstructorValid(method, argsCalldata, abiMethod)) {
       return [];
     }
+    if (!abiMethod) {
+      throw methodNotInAbiError(method);
+    }
 
     let args: RawArgsArray;
     if (Array.isArray(argsCalldata)) {
@@ -135,8 +173,9 @@ export class CallData {
         this.enums
       );
       args = Object.values(orderedObject);
-      //   // validate array elements to abi
-      validateFields(abiMethod, args, this.structs, this.enums);
+      // only a parser that serializes without building Cairo types has anything to check here;
+      // where those classes do the building, they refuse what does not fit a few lines below
+      this.parser.validateRequestFields(abiMethod, args);
     }
 
     const argsIterator = args[Symbol.iterator]();
@@ -145,15 +184,7 @@ export class CallData {
       (acc, input) =>
         isLen(input.name) && !isCairo1Type(input.type)
           ? acc
-          : acc.concat(
-              parseCalldataField({
-                argsIterator,
-                input,
-                structs: this.structs,
-                enums: this.enums,
-                parser: this.parser,
-              })
-            ),
+          : acc.concat(this.parser.parseRequestField(argsIterator.next().value, input)),
       [] as Calldata
     );
 
@@ -168,8 +199,23 @@ export class CallData {
 
   /**
    * Compile contract callData without abi
+   *
+   * An instance of a Cairo type class — `CairoByteArray`, `CairoBytes31`, `CairoUint256`, … — is
+   * serialized by that class, so it yields the same felts here as it would through an abi. Any
+   * other object is walked field by field, which is what makes a plain `{ low, high }` and the
+   * object of `byteArrayFromString` work just as well.
+   *
+   * A `string[]` value is always read as a Cairo array and gains a length in front of it, an
+   * already compiled one included : pass the instance itself rather than its `toApiRequest()`.
    * @param rawArgs RawArgs representing cairo method arguments or string array of compiled data
    * @returns Calldata
+   * @example
+   * ```typescript
+   * const result = CallData.compile({ text: CairoByteArray.fromText('12345') });
+   * // result = ["0", "211295614005", "5"]
+   * const result2 = CallData.compile({ text: CairoByteArray.fromText('12345').toApiRequest() });
+   * // result2 = ["3", "0", "211295614005", "5"]   the three felts, behind an array length
+   * ```
    */
   static compile(rawArgs: RawArgs): Calldata {
     const createTree = (obj: object) => {
@@ -182,6 +228,25 @@ export class CallData {
           const kk = Array.isArray(oe) && k === '0' ? '$$len' : k;
           if (isBigInt(value)) return [[`${prefix}${kk}`, felt(value)]];
           if (Object(value) === value) {
+            // a Cairo type instance already knows its own wire format, and it is the one the abi
+            // path uses. Enumerating it instead would spell out its internals — the byte buffer of
+            // a felt252 or a bytes31 byte by byte, the three fields of a ByteArray.
+            // Tested on the value rather than on `keys` below, which only reaches one level of
+            // prototype: a subclass would otherwise fall back to being enumerated.
+            if (typeof (value as { toApiRequest?: unknown }).toApiRequest === 'function') {
+              // unpacked felt by felt: the array itself must never become a value in the tree,
+              // where it would be read as a Cairo array and gain a length in front of it
+              return (value as { toApiRequest: () => string[] })
+                .toApiRequest()
+                .map((serialized, index) => [`${prefix}${kk}.${index}`, serialized]);
+            }
+            // the one Cairo type class that cannot serialize itself: its items may be of any type,
+            // and turning those into felts without an abi is this function's job, not the class's.
+            // `compile()` gives the shape it documents for exactly this — items keyed by index, so
+            // no length is emitted before them, and each one is walked here like any other value.
+            if (value instanceof CairoFixedArray) {
+              return getEntries(value.compile(), `${prefix}${kk}.`);
+            }
             const methodsKeys = Object.getOwnPropertyNames(Object.getPrototypeOf(value));
             const keys = [...Object.getOwnPropertyNames(value), ...methodsKeys];
             if (keys.includes('isSome') && keys.includes('isNone')) {
@@ -219,7 +284,11 @@ export class CallData {
             // normal object
             return getEntries(value, `${prefix}${kk}.`);
           }
-          return [[`${prefix}${kk}`, felt(value)]];
+          // a leaf carries no type of its own, and there is no abi to declare one — unlike the
+          // values above, which are arbitrated on the type their own class names. So the value is
+          // taken for whatever CairoFelt252 can make of it — number, hex or decimal string,
+          // boolean, or text. Not bigint: those are taken 40 lines above, before this branch
+          return [[`${prefix}${kk}`, new CairoFelt252(value).toBigInt().toString()]];
         });
       };
       const result = Object.fromEntries(getEntries(obj));
@@ -261,14 +330,9 @@ export class CallData {
 
     const parsed = outputs.flat().reduce((acc, output, idx) => {
       const propName = output.name ?? idx;
-      acc[propName] = responseParser({
-        responseIterator,
-        output,
-        structs: this.structs,
-        enums: this.enums,
-        parsedResult: acc,
-        parser: this.parser,
-      });
+      acc[propName] = this.parser.parseResponse(responseIterator, output, acc);
+      // Cairo 0 specific: when Cairo 0 support is dropped, remove this test. A Cairo 0 array comes
+      // with its length as a separate output, `a_len`, dropped here once the array is read.
       if (acc[propName] && acc[`${propName}_len`]) {
         delete acc[`${propName}_len`];
       }
@@ -297,15 +361,7 @@ export class CallData {
    * @returns AbiStructs - structs from abi
    */
   static getAbiStruct(abi: Abi): AbiStructs {
-    return abi
-      .filter((abiEntry) => abiEntry.type === 'struct')
-      .reduce(
-        (acc, abiEntry) => ({
-          ...acc,
-          [abiEntry.name]: abiEntry,
-        }),
-        {}
-      );
+    return getAbiStruct(abi);
   }
 
   /**
@@ -314,17 +370,7 @@ export class CallData {
    * @returns AbiEnums - enums from abi
    */
   static getAbiEnum(abi: Abi): AbiEnums {
-    const fullEnumList = abi
-      .filter((abiEntry) => abiEntry.type === 'enum')
-      .reduce(
-        (acc, abiEntry) => ({
-          ...acc,
-          [abiEntry.name]: abiEntry,
-        }),
-        {}
-      );
-    delete fullEnumList['core::bool'];
-    return fullEnumList;
+    return getAbiEnum(abi);
   }
 
   /**
@@ -364,13 +410,7 @@ export class CallData {
     const responseIterator = response.flat()[Symbol.iterator]();
     const decodedArray = typeCairoArray.map(
       (typeParam) =>
-        responseParser({
-          responseIterator,
-          output: { name: '', type: typeParam },
-          parser: this.parser,
-          structs: this.structs,
-          enums: this.enums,
-        }) as CallResult
+        this.parser.parseResponse(responseIterator, { name: '', type: typeParam }) as CallResult
     );
     return decodedArray.length === 1 ? decodedArray[0] : decodedArray;
   }

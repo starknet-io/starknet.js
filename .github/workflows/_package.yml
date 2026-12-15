@@ -1,0 +1,232 @@
+name: _ Check package
+on:
+  workflow_call:
+
+jobs:
+  check:
+    name: Check the built package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+
+      - name: install the packed package in an empty project
+        # As a user gets it: the packed archive, plus every peer dependency that package.json
+        # declares. No name is written here, so a new peer dependency is installed too.
+        run: |
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm init -y > /dev/null
+          peers=$(node -p "Object.entries(require('$GITHUB_WORKSPACE/package.json').peerDependencies || {}).map(([name, range]) => name + '@' + range).join(' ')")
+          npm install --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/starknet-*.tgz $peers
+
+      - name: check every entry point (generic part)
+        # Everything is read from package.json: a new entry point is checked as soon as it is
+        # declared in `exports`, with no change here.
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          cat > entries.cjs <<'EOF'
+          const assert = require('node:assert');
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          const root = path.join(__dirname, 'node_modules', 'starknet');
+          const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+
+          // Every file that package.json points to exists.
+          const fields = [pkg.main, pkg.module, pkg.types, pkg.browser, pkg.jsdelivr, pkg.unpkg, pkg.exports, pkg.typesVersions];
+          const files = new Set(JSON.stringify(fields).match(/(?:\.\/)?dist\/[^"]+/g));
+          for (const file of files) assert.ok(fs.existsSync(path.join(root, file)), `missing file: ${file}`);
+
+          // Every entry point of `exports` loads with require.
+          const entries = Object.keys(pkg.exports).map((key) => (key === '.' ? 'starknet' : `starknet/${key.slice(2)}`));
+          for (const entry of entries) require(entry);
+          fs.writeFileSync('entries.json', JSON.stringify(entries));
+
+          // One import per entry point, type-checked in the last step.
+          const imports = entries.map((entry, i) => `import * as entry${i} from '${entry}';`);
+          const names = entries.map((_, i) => `entry${i}`).join(', ');
+          fs.writeFileSync('entries.ts', `${imports.join('\n')}\n\nexport const all = [${names}];\n`);
+          console.log(`${files.size} files found, ${entries.length} entry points loaded: ${entries.join(', ')}`);
+          EOF
+          node entries.cjs
+
+          cat > entries.mjs <<'EOF'
+          import { readFileSync } from 'node:fs';
+
+          // Every entry point of `exports` loads with import.
+          for (const entry of JSON.parse(readFileSync('entries.json', 'utf8'))) await import(entry);
+          EOF
+          node entries.mjs
+
+      - name: check starknet/ledger (part specific to this entry point)
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          cat > ledger.cjs <<'EOF'
+          const assert = require('node:assert');
+          const starknet = require('starknet');
+          const { LedgerSigner231 } = require('starknet/ledger');
+
+          // A signer of starknet/ledger is also one of starknet: there is no second copy of the library.
+          assert.ok(new LedgerSigner231({}, 0) instanceof starknet.LedgerSigner231);
+          EOF
+          node ledger.cjs
+
+          # Type-checked in the last step.
+          cat > ledger.ts <<'EOF'
+          import type Transport from '@ledgerhq/hw-transport';
+          import { LedgerSigner231 } from 'starknet/ledger';
+
+          declare const transport: Transport;
+          export const signer = new LedgerSigner231(transport, 0);
+          // @ts-expect-error An empty object is not a Ledger transport.
+          export const refused = new LedgerSigner231({}, 0);
+          // @ts-expect-error `transporter` has the type of the transport, not `any`.
+          export const missing = signer.transporter.notAMethod;
+          EOF
+
+      - name: check starknet/falcon (part specific to this entry point)
+        # The only run of the built Falcon code: a new key pair signs a SNIP-12 message, and the
+        # signature is checked, with require and with import.
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          cat > falcon-message.json <<'EOF'
+          {
+            "types": {
+              "StarkNetDomain": [
+                { "name": "name", "type": "felt" },
+                { "name": "chainId", "type": "felt" },
+                { "name": "version", "type": "felt" }
+              ],
+              "Message": [{ "name": "message", "type": "felt" }]
+            },
+            "primaryType": "Message",
+            "domain": { "name": "Package check", "chainId": "SN_SEPOLIA", "version": "1" },
+            "message": { "message": "1234" }
+          }
+          EOF
+
+          cat > falcon.cjs <<'EOF'
+          const assert = require('node:assert');
+          const { Falcon512Signer, falcon512 } = require('starknet/falcon');
+          const typedData = require('./falcon-message.json');
+
+          async function main() {
+            const { secretKey, publicKey } = falcon512.generateKeyPair();
+            const signature = await new Falcon512Signer(secretKey).signMessage(typedData, '0x123');
+            assert.strictEqual(signature.length, 61);
+            assert.ok(falcon512.verifyMessage(typedData, signature, publicKey, '0x123'));
+            assert.ok(!falcon512.verifyMessage(typedData, signature, publicKey, '0x456'));
+          }
+          main().catch((error) => {
+            console.error(error);
+            process.exit(1);
+          });
+          EOF
+          node falcon.cjs
+
+          cat > falcon.mjs <<'EOF'
+          import assert from 'node:assert';
+          import { readFileSync } from 'node:fs';
+          import { Falcon512Signer, falcon512 } from 'starknet/falcon';
+
+          const typedData = JSON.parse(readFileSync('falcon-message.json', 'utf8'));
+          const { secretKey, publicKey } = falcon512.generateKeyPair();
+          const signature = await new Falcon512Signer(secretKey).signMessage(typedData, '0x123');
+          assert.strictEqual(signature.length, 61);
+          assert.ok(falcon512.verifyMessage(typedData, signature, publicKey, '0x123'));
+          assert.ok(!falcon512.verifyMessage(typedData, signature, publicKey, '0x456'));
+          EOF
+          node falcon.mjs
+
+          # Type-checked in the last step.
+          cat > falcon.ts <<'EOF'
+          import { Account, RpcProvider } from 'starknet';
+          import { Falcon512Signer, falcon512, type Falcon512KeyPair } from 'starknet/falcon';
+
+          const keys: Falcon512KeyPair = falcon512.generateKeyPair();
+          const signer = new Falcon512Signer(keys.secretKey);
+          // The signer of starknet/falcon fits the Account of starknet.
+          export const account = new Account({ provider: new RpcProvider(), address: '0x123', signer });
+          // @ts-expect-error signRaw is protected: no public method signs an arbitrary hash.
+          export const refused = signer.signRaw('0x1');
+          EOF
+
+      - name: type-check every check file
+        # entries.ts, plus the .ts files of the parts specific to an entry point. An unused
+        # `@ts-expect-error` is an error too, so a lost type check fails here.
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          tsc="$GITHUB_WORKSPACE/node_modules/.bin/tsc"
+          for resolution in bundler node16 node; do
+            case "$resolution" in
+              bundler) module=esnext ;;
+              node16) module=node16 ;;
+              node) module=commonjs ;;
+            esac
+            echo "moduleResolution: $resolution"
+            "$tsc" --noEmit --strict --skipLibCheck --esModuleInterop --target es2022 --module "$module" --moduleResolution "$resolution" *.ts
+          done
+
+      - name: type-check the published types without skipLibCheck
+        # The step above uses `--skipLibCheck`, which hides an error in a .d.ts of the package. A
+        # user who does not set it gets that error in their own build. Here the .d.ts is checked
+        # too, in the strict mode of a user. It catches:
+        #   - TS2550: `Symbol.dispose` is unknown, when the `esnext.disposable` lib is not loaded;
+        #   - TS2417: `WalletAccountV6` does not fit its parent class `WalletAccountV5`;
+        #   - TS2850 or TS7053: `using` is refused on a `WebSocketProvider`.
+        # Left out on purpose:
+        #   - `starknet/ledger`: `@ledgerhq/hw-transport` has its own type errors with this option;
+        #   - `node16` and `node`: they report errors that no change of ours can fix (TS1479 for
+        #     the dependencies that exist only as ES modules, TS2307 because `node` ignores
+        #     `exports`).
+        working-directory: ${{ runner.temp }}/consumer
+        run: |
+          # `@types/node` loads the `esnext.disposable` lib, and then TS2550 cannot appear.
+          if [ -e node_modules/@types/node ]; then
+            echo "@types/node is installed: this step would not see TS2550"
+            exit 1
+          fi
+
+          # The files are in a folder of their own: the step above compiles every *.ts here.
+          mkdir strict
+          cat > strict/published-types.ts <<'EOF'
+          import * as main from 'starknet';
+          import * as falcon from 'starknet/falcon';
+
+          export const all = [main, falcon];
+          EOF
+
+          cat > strict/using.ts <<'EOF'
+          import { WebSocketProvider } from 'starknet';
+
+          declare const provider: WebSocketProvider;
+          provider[Symbol.dispose]();
+
+          export async function main(): Promise<void> {
+            using p = await WebSocketProvider.create({ nodeUrl: 'ws://localhost:5050/ws' });
+            console.log(p.channel);
+          }
+          EOF
+
+          tsc="$GITHUB_WORKSPACE/node_modules/.bin/tsc"
+          for resolution in bundler nodenext; do
+            case "$resolution" in
+              bundler) module=esnext ;;
+              nodenext) module=nodenext ;;
+            esac
+            echo "moduleResolution: $resolution"
+            # No `--lib`: the default one of `--target es2022`, as a user who sets nothing.
+            "$tsc" --noEmit --strict --skipLibCheck false --target es2022 --module "$module" --moduleResolution "$resolution" strict/published-types.ts
+            # `using` needs the `esnext.disposable` lib, which the user must load.
+            "$tsc" --noEmit --strict --skipLibCheck false --target es2022 --lib es2022,esnext.disposable,dom --module "$module" --moduleResolution "$resolution" strict/using.ts
+          done

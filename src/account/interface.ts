@@ -2,6 +2,7 @@ import { ProviderInterface } from '../provider/interface';
 import type { SignerInterface } from '../signer';
 import type { DeployerInterface } from '../deployer/index';
 import type {
+  Abi,
   AllowArray,
   BigNumberish,
   BlockIdentifier,
@@ -23,14 +24,17 @@ import type {
 import type {
   DeclareDeployUDCResponse,
   MultiDeployContractResponse,
-  PaymasterDetails,
   UniversalDetails,
 } from './types/index.type';
 import type {
   EstimateFeeResponseBulkOverhead,
   EstimateFeeResponseOverhead,
 } from '../provider/types/index.type';
-import type { PaymasterFeeEstimate, PreparedTransaction } from '../paymaster/types/index.type';
+import type {
+  PaymasterDetails,
+  PaymasterFeeEstimate,
+  PreparedTransaction,
+} from '../plugins/paymaster/types/index.type';
 import type { DeployContractUDCResponse } from '../deployer/types/index.type';
 
 /**
@@ -65,6 +69,8 @@ export abstract class AccountInterface {
    */
   public abstract signer: SignerInterface;
 
+  // Cairo 0 specific: when Cairo 0 support is dropped, keep this property only if Starknet still
+  // holds Cairo 0 contracts, to refuse a Cairo 0 account; otherwise remove it.
   /**
    * Cairo version of the account contract implementation
    */
@@ -150,9 +156,9 @@ export abstract class AccountInterface {
    * - .constructorCalldata - Constructor parameters
    * - .contractAddress - Pre-computed account address
    * - .addressSalt - Salt for address generation
+   * - .abi - Abi of the account contract (optional): the constructor calldata is checked against it
    *
    * @param estimateFeeDetails - Optional details for fee estimation
-   * @inheritdoc estimateInvokeFee
    *
    * @returns Fee estimation including overall_fee and resourceBounds
    * @example
@@ -165,7 +171,7 @@ export abstract class AccountInterface {
    * ```
    */
   public abstract estimateAccountDeployFee(
-    contractPayload: DeployAccountContractPayload,
+    contractPayload: DeployAccountContractPayload & { abi?: Abi },
     estimateFeeDetails?: UniversalDetails
   ): Promise<EstimateFeeResponseOverhead>;
 
@@ -179,7 +185,6 @@ export abstract class AccountInterface {
    * - .constructorCalldata - Constructor parameters
    *
    * @param estimateFeeDetails - Optional details for fee estimation
-   * @inheritdoc estimateInvokeFee
    *
    * @returns Fee estimation for the deployment transaction
    * @example
@@ -204,7 +209,6 @@ export abstract class AccountInterface {
    * - .payload - Transaction-specific payload
    *
    * @param details - Optional details for fee estimation
-   * @inheritdoc estimateInvokeFee
    *
    * @returns Array of fee estimations for each transaction
    * @example
@@ -230,8 +234,7 @@ export abstract class AccountInterface {
    *
    * @param transactionsDetail - Transaction execution options
    * - .nonce - Override account nonce
-   * - .maxFee - Maximum fee for v1/v2 transactions
-   * - .resourceBounds - Resource limits for v3 transactions
+   * - .resourceBounds - Resource limits for the transaction
    * - .tip - Priority fee tip
    * - .version - Force specific transaction version
    *
@@ -281,7 +284,6 @@ export abstract class AccountInterface {
    *
    * @param calls - Array of calls to be sponsored
    * @param paymasterDetails - Paymaster configuration
-   * @inheritdoc estimatePaymasterTransactionFee
    *
    * @returns Prepared transaction with typed data for signing
    * @example
@@ -329,15 +331,13 @@ export abstract class AccountInterface {
   /**
    * Declare a contract class on Starknet
    *
-   // eslint-disable-next-line prettier/prettier
-   * @param contractPayload - Contract declaration payload 
-   * - .contract - Compiled Sierra contract  
-   * - .classHash - Pre-computed class hash (optional)  
-   * - .casm - Compiled CASM (required for Cairo 1) 
-   * - .compiledClassHash - Pre-computed CASM hash  
+   * @param contractPayload - Contract declaration payload
+   * - .contract - Compiled Sierra contract
+   * - .classHash - Pre-computed class hash (optional), used as is: it is not checked against .contract
+   * - .casm - Compiled CASM (required for Cairo 1)
+   * - .compiledClassHash - Pre-computed CASM hash
    *
    * @param transactionsDetail - Transaction execution options
-   * @inheritdoc execute
    *
    * @returns Declaration transaction hash and class hash
    * @example
@@ -361,9 +361,10 @@ export abstract class AccountInterface {
    * - .constructorCalldata - Constructor parameters.
    * - .salt - Deployment salt (random if not specified).
    * - .unique - Modify salt for unique address (default: true).
+   * - .abi - Abi of the contract (optional): the constructor calldata is checked against it.
+   *   Without it, the calldata is flattened as given, with no check.
    *
    * @param details - Transaction execution options
-   * @inheritdoc execute
    *
    * @returns Deployed contract addresses and transaction hash
    * @example
@@ -383,10 +384,8 @@ export abstract class AccountInterface {
    * Deploy and wait for a contract deployment to complete
    *
    * @param payload - Deployment configuration(s)
-   * @inheritdoc deploy
    *
    * @param details - Transaction execution options
-   * @inheritdoc execute
    *
    * @returns Deployment result with contract address and UDC event details
    * @remarks
@@ -412,17 +411,20 @@ export abstract class AccountInterface {
    * - .contract - Compiled Sierra contract
    * - .casm - Compiled CASM (required for Cairo 1)
    * - .compiledClassHash - Pre-computed CASM hash
-   * - .classHash - Pre-computed class hash
-   * - .constructorCalldata - Constructor parameters
+   * - .classHash - Pre-computed class hash, checked against .contract: a wrong one is refused
+   * - .constructorCalldata - Constructor parameters, or felts already compiled
    * - .salt - Deployment salt
    * - .unique - Ensure unique deployment address
    *
    * @param details - Transaction execution options
-   * @inheritdoc execute
    *
    * @returns Declaration and deployment results
    * @remarks
+   * - Before declaring, checks the constructor calldata against the abi of `contract` (felts
+   *   already compiled are read back with it), and a given `classHash` against `contract`:
+   *   a mismatch fails before any transaction is sent
    * - Automatically skips declaration if contract is already declared
+   * - With a given `nonce`, the deployment uses the next one when a declaration is sent
    * - Waits for both transactions to complete
    * - Does not support batch operations
    * @example
@@ -447,9 +449,9 @@ export abstract class AccountInterface {
    * - .constructorCalldata - Constructor parameters
    * - .addressSalt - Salt for address generation
    * - .contractAddress - Pre-computed address
+   * - .abi - Abi of the account contract (optional): the constructor calldata is checked against it
    *
    * @param transactionsDetail - Transaction execution options
-   * @inheritdoc execute
    *
    * @returns Deployment transaction hash and contract address
    * @remarks
@@ -464,7 +466,7 @@ export abstract class AccountInterface {
    * ```
    */
   public abstract deployAccount(
-    contractPayload: DeployAccountContractPayload,
+    contractPayload: DeployAccountContractPayload & { abi?: Abi },
     transactionsDetail?: InvocationsDetails
   ): Promise<DeployContractResponse>;
 
@@ -520,6 +522,9 @@ export abstract class AccountInterface {
 
   /**
    * Declare a contract class if not already declared
+   *
+   * A given `classHash` is used as is to look for the class on the node, without being checked
+   * against `contract`, to save time.
    *
    * @param contractPayload - Contract declaration payload
    * @param transactionsDetail - Transaction execution options

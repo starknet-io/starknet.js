@@ -1,4 +1,4 @@
-import type { EDataAvailabilityMode, ETransactionVersion3, PAYMASTER_API } from '../../types/api';
+import type { EDataAvailabilityMode, ETransactionVersion3 } from '../../types/api';
 import type {
   BigNumberish,
   BlockIdentifier,
@@ -11,14 +11,10 @@ import type {
   ProviderOptions,
 } from '../../provider/types/index.type';
 import type { ResourceBoundsBN } from '../../provider/types/spec.type';
-import type {
-  FeeMode,
-  PaymasterOptions,
-  PaymasterTimeBounds,
-} from '../../paymaster/types/index.type';
+import type { PaymasterOptions } from '../../plugins/paymaster/types/index.type';
 import type { SignerInterface } from '../../signer';
 import type { SupportedTransactionVersion } from '../../global/constants';
-import type { PaymasterInterface } from '../../paymaster';
+import type { PaymasterInterface } from '../../plugins/paymaster';
 import type { ProviderInterface } from '../../provider/interface';
 import type { DeployerInterface } from '../../deployer';
 import type { TipType } from '../../provider/modules/tip';
@@ -35,11 +31,16 @@ export type AccountOptions = {
   address: string;
   /** Private key or Signer Class instance for signing transactions */
   signer: Uint8Array | string | SignerInterface;
+  // Cairo 0 specific: when Cairo 0 support is dropped, keep this option only if Starknet still
+  // holds Cairo 0 contracts, to refuse a Cairo 0 account; otherwise remove it.
   /** Cairo version to use for this account (optional, auto-detected if not provided) */
   cairoVersion?: CairoVersion;
   /** Transaction version to use for sending transactions (optional) */
   transactionVersion?: SupportedTransactionVersion;
-  /** Paymaster configuration for sponsored transactions (optional) */
+  /**
+   * Paymaster configuration for sponsored transactions (optional).
+   * It always installs the paymaster plugin, even with `plugins: false`.
+   */
   paymaster?: PaymasterOptions | PaymasterInterface;
   /** Use of a custom account deployer contract (optional) */
   deployer?: DeployerInterface;
@@ -52,7 +53,6 @@ export type AccountOptions = {
 
 export type EstimateFeeBulk = Array<EstimateFeeResponseOverhead>;
 
-// TODO: This is too wide generic with optional params
 export type AccountInvocationsFactoryDetails = {
   versions: Array<`${ETransactionVersion3}`>;
   nonce?: BigNumberish;
@@ -75,12 +75,6 @@ export interface UniversalDetails {
   proofFacts?: BigNumberish[];
   /** Proof for the transaction (RPC 0.10.1+) - base64 encoded string */
   proof?: string;
-}
-
-export interface PaymasterDetails {
-  feeMode: FeeMode;
-  deploymentData?: PAYMASTER_API.AccountDeploymentData;
-  timeBounds?: PaymasterTimeBounds;
 }
 
 export interface DeployContractResponse {

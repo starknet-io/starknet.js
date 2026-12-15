@@ -2,7 +2,7 @@
  * Shared utilities for class hash computation
  */
 import { Builtins, ContractEntryPointFields } from '../../../types';
-import { encodeShortString } from '../../shortString';
+import { utf8ToBigInt } from '../../encode';
 
 /**
  * Compiled class version constant used in Cairo 1 compiled class hashing
@@ -38,27 +38,11 @@ export function formatSpaces(json: string): string {
 }
 
 /**
- * JSON replacer function that skips null values and empty arrays for specific keys
- * Used in legacy contract class serialization
- */
-export function nullSkipReplacer(key: string, value: any) {
-  if (key === 'attributes' || key === 'accessible_scopes') {
-    return Array.isArray(value) && value.length === 0 ? undefined : value;
-  }
-
-  if (key === 'debug_info') {
-    return null;
-  }
-
-  return value === null ? undefined : value;
-}
-
-/**
  * Convert builtins array to encoded BigInt array
  * Common pattern used in both Poseidon and Blake2s hashing
  */
 export function encodeBuiltins(builtins: Builtins): bigint[] {
-  return builtins.map((it: any) => BigInt(encodeShortString(it)));
+  return builtins.map((it: any) => utf8ToBigInt(it));
 }
 
 /**
