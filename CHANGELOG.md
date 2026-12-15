@@ -1,3 +1,9 @@
+## [11.14.2](https://github.com/starknet-foundation/starknet.js/compare/v11.14.1...v11.14.2) (2026-12-15)
+
+### Bug Fixes
+
+- **package:** point to the starknet-foundation repository ([#1794](https://github.com/starknet-foundation/starknet.js/issues/1794)) ([af02b16](https://github.com/starknet-foundation/starknet.js/commit/af02b168aa4cffc587b1be1e9604c43e03a66d90))
+
 ## [11.14.1](https://github.com/starknet-io/starknet.js/compare/v11.14.0...v11.14.1) (2026-12-14)
 
 ### Bug Fixes
