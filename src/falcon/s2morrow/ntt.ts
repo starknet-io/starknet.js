@@ -5,8 +5,6 @@ import { NTT_ROOTS_ALL } from './nttRoots';
 
 /** Inverse of 2 mod q. */
 const I2 = 6145;
-/** Square root of -1 mod q (NTT root for n = 2). */
-const SQR1 = 1479;
 
 /**
  * Reduces an integer to [0, q).
@@ -76,6 +74,12 @@ export function invMod(x: number): number {
  */
 export const nttRoots = (n: number): readonly number[] => NTT_ROOTS_ALL.slice(n - 2, 2 * n - 2);
 
+/** Inverse of 2 mod q, multiplied by the inverse of each even-indexed root in NTT_ROOTS_ALL. */
+const INV_NTT_ROOTS = Uint16Array.from(
+  { length: NTT_ROOTS_ALL.length >> 1 },
+  (_, i) => (I2 * invMod(NTT_ROOTS_ALL[2 * i])) % Q
+);
+
 /**
  * Throws unless n is a power of 2 from 2 to 512 (the sizes of the NTT).
  * @param {number} n the size to check
@@ -89,81 +93,9 @@ export const nttRoots = (n: number): readonly number[] => NTT_ROOTS_ALL.slice(n 
  * ```
  */
 function checkSize(n: number): void {
-  if (n < 2 || n > N || (n & (n - 1)) !== 0) {
+  if (!Number.isInteger(n) || n < 2 || n > N || (n & (n - 1)) !== 0) {
     throw new Error(`Falcon512: NTT size must be a power of 2 in [2, ${N}], got ${n}`);
   }
-}
-
-/**
- * Recursive NTT of coefficients already in [0, q); `ntt` checks and reduces its input first.
- * @param {number[]} f the coefficients, in [0, q), of size a power of 2
- * @returns {number[]} the NTT of f
- * @example
- * ```typescript
- * const result = nttRec([1, 2]);
- * // result = [2959, 9332]
- * ```
- */
-function nttRec(f: number[]): number[] {
-  const n = f.length;
-  if (n === 2) {
-    const t = (SQR1 * f[1]) % Q;
-    return [modQ(f[0] + t), modQ(f[0] - t)];
-  }
-  const half = n / 2;
-  const even: number[] = new Array(half);
-  const odd: number[] = new Array(half);
-  for (let i = 0; i < half; i++) {
-    even[i] = f[2 * i];
-    odd[i] = f[2 * i + 1];
-  }
-  const a = nttRec(even);
-  const b = nttRec(odd);
-  const w = nttRoots(n);
-  const out: number[] = new Array(n);
-  for (let i = 0; i < half; i++) {
-    const wb = (w[2 * i] * b[i]) % Q;
-    out[2 * i] = modQ(a[i] + wb);
-    out[2 * i + 1] = modQ(a[i] - wb);
-  }
-  return out;
-}
-
-/**
- * Recursive inverse NTT of values already in [0, q); `intt` checks and reduces its input first.
- * @param {number[]} fNtt the NTT values, in [0, q), of size a power of 2
- * @returns {number[]} the coefficients, in [0, q)
- * @example
- * ```typescript
- * const result = inttRec([2959, 9332]);
- * // result = [1, 2]
- * ```
- */
-function inttRec(fNtt: number[]): number[] {
-  const n = fNtt.length;
-  if (n === 2) {
-    const s = modQ(fNtt[0] + fNtt[1]);
-    const d = modQ(fNtt[0] - fNtt[1]);
-    return [(I2 * s) % Q, (((I2 * invMod(SQR1)) % Q) * d) % Q];
-  }
-  const half = n / 2;
-  const w = nttRoots(n);
-  const f0: number[] = new Array(half);
-  const f1: number[] = new Array(half);
-  for (let i = 0; i < half; i++) {
-    const s = modQ(fNtt[2 * i] + fNtt[2 * i + 1]);
-    const d = modQ(fNtt[2 * i] - fNtt[2 * i + 1]);
-    f0[i] = (I2 * s) % Q;
-    f1[i] = (((I2 * d) % Q) * invMod(w[2 * i])) % Q;
-  }
-  const a = inttRec(f0);
-  const b = inttRec(f1);
-  const out: number[] = new Array(n);
-  for (let i = 0; i < half; i++) {
-    out[2 * i] = a[i];
-    out[2 * i + 1] = b[i];
-  }
-  return out;
 }
 
 /**
@@ -180,8 +112,34 @@ function inttRec(fNtt: number[]): number[] {
  * ```
  */
 export function ntt(f: ArrayLike<number>): number[] {
-  checkSize(f.length);
-  return nttRec(Array.from(f, modQ));
+  const n = f.length;
+  checkSize(n);
+  let src = Array.from(f, modQ);
+  let dst = new Array<number>(n);
+  // Iterative Stockham NTT: mirrors the recursive even/odd split without bit-reversal or per-call
+  // array allocations.
+  for (let m = 2; m <= n; m <<= 1) {
+    const half = m >> 1;
+    const step = n / m;
+    const rootsOffset = m - 2;
+    for (let j = 0; j < step; j++) {
+      const aBase = j * half;
+      const bBase = (j + step) * half;
+      const outBase = j * m;
+      for (let i = 0; i < half; i++) {
+        const a = src[aBase + i];
+        const wb = (NTT_ROOTS_ALL[rootsOffset + 2 * i] * src[bBase + i]) % Q;
+        const sum = a + wb;
+        dst[outBase + 2 * i] = sum >= Q ? sum - Q : sum;
+        const diff = a - wb;
+        dst[outBase + 2 * i + 1] = diff < 0 ? diff + Q : diff;
+      }
+    }
+    const tmp = src;
+    src = dst;
+    dst = tmp;
+  }
+  return src;
 }
 
 /**
@@ -196,8 +154,34 @@ export function ntt(f: ArrayLike<number>): number[] {
  * ```
  */
 export function intt(fNtt: ArrayLike<number>): number[] {
-  checkSize(fNtt.length);
-  return inttRec(Array.from(fNtt, modQ));
+  const n = fNtt.length;
+  checkSize(n);
+  let src = Array.from(fNtt, modQ);
+  let dst = new Array<number>(n);
+  for (let m = n; m >= 2; m >>= 1) {
+    const half = m >> 1;
+    const step = n / m;
+    const invRootsOffset = half - 1;
+    for (let j = 0; j < step; j++) {
+      const inBase = j * m;
+      const aBase = j * half;
+      const bBase = (j + step) * half;
+      for (let i = 0; i < half; i++) {
+        const u = src[inBase + 2 * i];
+        const v = src[inBase + 2 * i + 1];
+        const sum = u + v;
+        const s = sum >= Q ? sum - Q : sum;
+        const diff = u - v;
+        const d = diff < 0 ? diff + Q : diff;
+        dst[aBase + i] = (I2 * s) % Q;
+        dst[bBase + i] = (INV_NTT_ROOTS[invRootsOffset + i] * d) % Q;
+      }
+    }
+    const tmp = src;
+    src = dst;
+    dst = tmp;
+  }
+  return src;
 }
 
 /**
