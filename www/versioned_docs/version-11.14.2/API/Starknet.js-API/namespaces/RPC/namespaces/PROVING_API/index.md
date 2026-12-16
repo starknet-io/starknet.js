@@ -1,0 +1,15 @@
+# PROVING\_API
+
+## Interfaces
+
+- [ACCOUNT\_VALIDATION\_FAILED](interfaces/ACCOUNT_VALIDATION_FAILED.md)
+- [SERVICE\_BUSY](interfaces/SERVICE_BUSY.md)
+- [INVALID\_TRANSACTION\_INPUT](interfaces/INVALID_TRANSACTION_INPUT.md)
+- [UNSUPPORTED\_TX\_TYPE](interfaces/UNSUPPORTED_TX_TYPE.md)
+- [UNSUPPORTED\_BUILTIN](interfaces/UNSUPPORTED_BUILTIN.md)
+- [TRANSACTION\_BLOCKED](interfaces/TRANSACTION_BLOCKED.md)
+- [RpcTypeToMessageMap](interfaces/RpcTypeToMessageMap.md)
+
+## Type Aliases
+
+- [PROVE\_TRANSACTION\_RESULT](type-aliases/PROVE_TRANSACTION_RESULT.md)

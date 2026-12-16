@@ -1,6 +1,6 @@
 # Encoding & decoding Cairo values (Call / calldata)
 
-Every concrete output in this file was executed against starknet.js 10.8.0, not written from memory.
+Every concrete output in this file was executed against starknet.js 11.14.2, not written from memory.
 
 ## Wire format
 
@@ -55,8 +55,8 @@ const raw = CallData.compile({ recipient: addr, amount: cairo.uint256(1000n) });
 | Cairo type                                                    | JS input                                                                                      |
 | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `felt252`, `u8…u128`, `usize`, `ContractAddress`, `ClassHash` | `BigNumberish`                                                                                |
-| `felt252`, `bytes31` (as text)                                | `string` ≤ 31 chars that is NOT hex/decimal-looking                                           |
-| `i8…i128`                                                     | `BigNumberish`, negatives allowed                                                             |
+| `felt252`, `bytes31` (as text)                                | `string` ≤ 31 chars that is NOT hex/decimal-looking, or `CairoBytes31.fromText(text)`         |
+| `i8…i128`                                                     | `BigNumberish`, negatives allowed (`-5` or `'-5'`)                                            |
 | `bool`                                                        | `boolean` or `0`/`1`                                                                          |
 | `u256`                                                        | `BigNumberish` or `{ low, high }` or `cairo.uint256(x)`                                       |
 | `u512`                                                        | `BigNumberish` or `cairo.uint512(x)` (4 limbs)                                                |
@@ -64,15 +64,18 @@ const raw = CallData.compile({ recipient: addr, amount: cairo.uint256(1000n) });
 | `[T; N]`                                                      | JS array of exactly N items (with ABI)                                                        |
 | tuple                                                         | `cairo.tuple(a, b)` or `{ 0: a, 1: b }`; Cairo 0 named tuple also accepts `{ min, max }`      |
 | struct                                                        | plain object `{ member: value, ... }`                                                         |
-| `ByteArray` (long string)                                     | plain JS `string`, any length                                                                 |
+| `ByteArray` (text)                                            | `string` of any length that is NOT hex/decimal-looking, or `CairoByteArray.fromText(text)`    |
 | `Option<T>`                                                   | `new CairoOption<T>(CairoOptionVariant.Some, content)` / `(CairoOptionVariant.None)`          |
 | `Result<T, E>`                                                | `new CairoResult<T, E>(CairoResultVariant.Ok, content)` / `(CairoResultVariant.Err, content)` |
 | custom enum                                                   | `new CairoCustomEnum({ ActiveVariant: content })`                                             |
 | `EthAddress`                                                  | `BigNumberish` (160 bits)                                                                     |
 | `Secp256k1Point`                                              | 512-bit `BigNumberish` (uncompressed pubkey, no parity byte)                                  |
 | `NonZero<T>`                                                  | same as `T`, non-zero                                                                         |
+| any type                                                      | an instance of its own Cairo class, e.g. `new CairoUint64(44)` for a `u64`                    |
 
-Imports: `import { CallData, cairo, CairoOption, CairoOptionVariant, CairoResult, CairoResultVariant, CairoCustomEnum, CairoFixedArray, byteArray, shortString, num, uint256 } from 'starknet';`
+An instance fills the slot of its own type only: a `CairoUint128` given to a `u64` parameter is refused (`Invalid input: objects are not supported`). The static `CallData.compile` accepts instances too: `CallData.compile({ label: CairoByteArray.fromText('hi') })` → `['0', '26729', '2']`.
+
+Imports: `import { CallData, cairo, CairoOption, CairoOptionVariant, CairoResult, CairoResultVariant, CairoCustomEnum, CairoFixedArray, CairoBytes31, CairoByteArray, byteArray, shortString, num, uint256 } from 'starknet';`
 
 ## String auto-detection (major trap)
 
@@ -85,12 +88,19 @@ A JS string argument is interpreted by content:
 
 Consequences, all verified:
 
-- User-supplied text that happens to look numeric (`'123'`) is sent as a number, not as text. To force text encoding: `shortString.encodeShortString('123')`.
+- User-supplied text that happens to look numeric (`'123'`) is sent as a number, not as text. To force text encoding, build it with `CairoBytes31.fromText`:
+  ```ts
+  // fn f3(name: felt252)   fn f10(word: bytes31)   cd = new CallData(abi)
+  cd.compile('f3', [CairoBytes31.fromText('123').toHexString()]); // ['3224115'] (0x313233)
+  cd.compile('f10', [CairoBytes31.fromText('123')]); // pass the instance → ['3224115']
+  ```
+- A `ByteArray` parameter has the same trap: the string `'12345'` is the number 12345 (2 bytes, `['0', '12345', '2']`), and `'0x41'` is the single byte `A`. Both `CairoByteArray.fromText('12345')` and `byteArray.byteArrayFromString('12345')` always encode text, and can be passed as is → `['0', '211295614005', '5']`.
 - A long string passed for `Array<felt252>` is split into 31-char chunks, then **each chunk is re-interpreted**: a numeric-looking chunk (e.g. final chunk `'67'`) is encoded as the number 67, not as text. For a lossless long string over `Array<felt252>`, encode manually:
   ```ts
-  const feltArray = shortString.splitLongString(longText).map(shortString.encodeShortString);
+  const feltArray = shortString
+    .splitLongString(longText)
+    .map((chunk) => CairoBytes31.fromText(chunk).toHexString());
   ```
-- `ByteArray` encoding (`byteArray.byteArrayFromString`) does NOT have this trap — chunks are always text-encoded.
 
 ## Worked examples (exact outputs)
 
@@ -185,7 +195,7 @@ CallData.compile([new CairoOption(CairoOptionVariant.Some, 8)]); // ['0', '8']
 ```
 
 - **Property order matters** (no ABI to reorder objects). `{ low, high }` for u256, in that order.
-- **Custom enums: list ALL variants** (`undefined` for inactive ones) so the variant index can be derived from position, and **wrap the enum in an array** — `CallData.compile(myEnum)` passed directly (not `[myEnum]`) throws `undefined can't be computed by felt()`:
+- **Custom enums: list ALL variants** (`undefined` for inactive ones) so the variant index can be derived from position, and **wrap the enum in an array** — `CallData.compile(myEnum)` passed directly (not `[myEnum]`) throws `undefined value is not allowed for felt252`:
   ```ts
   const en = new CairoCustomEnum({
     Response: undefined,
@@ -215,27 +225,37 @@ CallData.compile([new CairoOption(CairoOptionVariant.Some, 8)]); // ['0', '8']
 | `Option` / `Result` / custom enum                                                                      | `CairoOption` / `CairoResult` / `CairoCustomEnum` instance |
 | single output                                                                                          | returned directly (not wrapped)                            |
 
-- `felt252` returns a `bigint` even when it holds text. Decode text manually: `shortString.decodeShortString(num.toHex(value))`.
+- `felt252` returns a `bigint` even when it holds text. Decode text manually: `new CairoBytes31(num.toHex(value)).decodeUtf8()` (`362646562158n` → `'Token'`).
 - A Cairo 1 function returning several values returns a tuple → object with `'0'`, `'1'`… keys.
 - Cairo 0 contracts return objects keyed by output names (e.g. `res.balance`).
 
-### Signed integers: `parsingStrategy`
+### Parsing strategy and range checks
 
-`i8…i128` decode to a **negative `bigint`**, converted back from `P` — that is what the default
-strategy does. The alternative strategy returns the raw felt instead, silently flipping the sign of
-every downstream comparison, balance or P&L computation. A view function returning `-5`:
+The default strategy, `cairoTypeStrategy`, builds every value through the class of its declared
+type, in both directions:
+
+- `i8…i128` decode to a **negative `bigint`**: a view function returning `-5` gives `-5n`, not the
+  raw felt `P - 5`.
+- A value outside the range of its type is refused, when sending and when reading:
 
 ```ts
-const wire = (P - 5n).toString(); // how -5 travels on the wire
-new CallData(abi).decodeParameters('core::integer::i32', [wire]); // -5n  ← default
-new CallData(abi, hdParsingStrategy).decodeParameters('core::integer::i32', [wire]); // -5n
-new CallData(abi, fastParsingStrategy).decodeParameters('core::integer::i32', [wire]);
-// 3618502788666131213697322783095070105623107215331596699973092056135872020476n  ← raw felt
+// fn f12(age: u8)
+cd.compile('f12', [256]); // throws: Value is out of u8 range [0, 255]
+cd.decodeParameters('core::integer::u8', ['0x123456']); // throws: Value is out of u8 range [0, 255]
 ```
 
-- `parsingStrategy` is accepted by `new CallData(abi, strategy)` and `new Contract({ …, parsingStrategy })`.
-- The default is `hdParsingStrategy`. Never select `fastParsingStrategy` for a contract exposing
-  signed integers.
+`fastCairoTypeStrategy` is faster because it skips these checks for `u8…u128`, `bool` and
+`EthAddress`: an out-of-range value is sent and read back instead of refused. The same two calls give
+`['256']` and `1193046n`. It still decodes signed integers as negative numbers.
+
+```ts
+import { CallData, fastCairoTypeStrategy } from 'starknet';
+const fastCd = new CallData(abi, fastCairoTypeStrategy);
+```
+
+- A strategy is accepted by `new CallData(abi, strategy)` and `new Contract({ …, parsingStrategy })`.
+- `hdParsingStrategy` and `fastParsingStrategy` serve Cairo 0 ABIs only. With a Cairo 1 ABI they
+  are refused, and the error names `cairoTypeStrategy`.
 
 ### Decode arbitrary felts: `decodeParameters`
 
@@ -300,19 +320,21 @@ const abi = [
 ];
 ```
 
-Every `Option`/`Result`/custom enum type used must appear as its own `enum` entry (variants `Some`/`None`, `Ok`/`Err`). Common type strings: `core::felt252`, `core::integer::u8…u256`, `core::bool`, `core::byte_array::ByteArray`, `core::bytes_31::bytes31`, `core::array::Array::<T>`, `core::array::Span::<T>`, `[core::integer::u32; 3]`, `(core::integer::u16, mymod::Order)`, `core::starknet::contract_address::ContractAddress`, `core::starknet::eth_address::EthAddress`, `core::zeroable::NonZero::<T>`.
+Every `Option`/`Result`/custom enum type used must appear as its own `enum` entry (variants `Some`/`None`, `Ok`/`Err`). Common type strings: `core::felt252`, `core::integer::u8…u256`, `core::bool`, `core::byte_array::ByteArray`, `core::bytes_31::bytes31`, `core::array::Array::<T>`, `core::array::Span::<T>`, `[core::integer::u32; 3]`, `(core::integer::u16, mymod::Order)`, `core::starknet::contract_address::ContractAddress`, `core::starknet::eth_address::EthAddress`, `core::zeroable::NonZero::<T>`. A misspelled type string is refused (`Parser for core::integer::u33 not found`), never read as a `felt252`.
 
 ## Manual helpers
 
 ```ts
-shortString.encodeShortString('uri/pict/t38.jpg'); // '0x7572692f706963742f7433382e6a7067'
-shortString.decodeShortString('0x7572692f...'); // 'uri/pict/t38.jpg'
+CairoBytes31.fromText('uri/pict/t38.jpg').toHexString(); // '0x7572692f706963742f7433382e6a7067'
+new CairoBytes31('0x7572692f706963742f7433382e6a7067').decodeUtf8(); // 'uri/pict/t38.jpg'
+CairoByteArray.fromText('12345').toHexString(); // '0x3132333435' — the text
+new CairoByteArray('12345').toHexString(); // '0x3039' — the number 12345
 shortString.splitLongString(text); // 31-char chunks
 byteArray.byteArrayFromString('ABCDEFGHI'); // { data: [], pending_word: '0x4142…49', pending_word_len: 9 }
 byteArray.stringFromByteArray(ba); // back to JS string
 cairo.uint256(2n ** 128n + 5n); // { low: '5', high: '1' }
 cairo.tuple(10, 20); // { 0: 10, 1: 20 }
-cairo.felt('ABC'); // '4276803' (short-string encoded)
+cairo.felt('0x101'); // '257' — numbers only: cairo.felt('ABC') throws
 cairo.isCairo1Abi(abi);
 myContract.isCairo1(); // Cairo version detection
 num.toHex(291); // '0x123'
@@ -327,8 +349,10 @@ uint256.uint256ToBN({ low, high }); // bigint
 | Plain bigint for u256 in static `CallData.compile`       | Encodes 1 felt; use `cairo.uint256()` or `{ low, high }`                                           |
 | `new CairoCustomEnum({ Active: v })` in static compile   | Variant index unknowable without ABI — list all variants; with ABI the single-variant form is fine |
 | `CallData.compile(myEnum)` un-wrapped                    | Throws — wrap: `CallData.compile([myEnum])`                                                        |
-| Passing `'123'` expecting text                           | Numeric-looking strings become numbers; use `encodeShortString`                                    |
+| Passing `'123'` expecting text                           | Numeric-looking strings become numbers; use `CairoBytes31.fromText` or `CairoByteArray.fromText`   |
 | JS array for `[T; N]` in static compile                  | Gets a length prefix; use `CairoFixedArray.compile([...])`                                         |
-| Expecting `string` from a `felt252` return               | You get `bigint`; decode with `shortString.decodeShortString(num.toHex(v))`                        |
+| Expecting `string` from a `felt252` return               | You get `bigint`; decode with `new CairoBytes31(num.toHex(v)).decodeUtf8()`                        |
 | Reading `res.Some` on a returned Option                  | Use `res.isSome()` / `res.unwrap()`                                                                |
 | Object args to static `CallData.compile` in random order | Static compile can't reorder — properties must follow ABI order                                    |
+| `cairo.felt('some text')`                                | Throws: numbers only; encode text with `CairoBytes31.fromText(text).toHexString()`                 |
+| `hdParsingStrategy` / `fastParsingStrategy` on Cairo 1   | Refused; use `cairoTypeStrategy` (default) or `fastCairoTypeStrategy`                              |

@@ -42,9 +42,6 @@ $ npm install starknet
 
 # or for latest pre-release version (develop branch)
 $ npm install starknet@next
-
-# or for latest beta release version (beta branch)
-$ npm install starknet@beta
 ```
 
 Import `starknet` and use the [API](https://starknet-js.com/docs/API/).

@@ -52,7 +52,7 @@ Appropriate [JSDoc](https://jsdoc.app/) comments should be included in the sourc
 
 ### Without creation of a new release of Starknet.js
 
-Your modified files will just be merged in `/www/docs/` by the Pull Request. If it was merged in `develop`, it will be visible in the official documentation in NEXT.
+Your modified files will just be merged in `/www/docs/` by the Pull Request. If it was merged in `develop`, it will be visible in the default version of the official documentation (labelled `11.x` today) after the next deployment.
 
 ### With creation of a new release of Starknet.js
 
@@ -102,7 +102,7 @@ npm run build
 - The official documentation (API + guides) of `X.Y.Z` is created
 - Commit your work, and merge it in `develop`
 - perform the official release of `X.Y.Z` in `main`
-- In the official documentation, the new version of documentation for `X.Y.Z` is available, and NEXT version is temporarily identical
+- In the official documentation, the new version of documentation for `X.Y.Z` is available in the version menu, and the default version (`develop`) is temporarily identical
 
 ## Diagrams (Mermaid)
 

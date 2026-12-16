@@ -45,17 +45,17 @@ console.log('RPC version =', resp);
 
 The Starknet.js version must align with the RPC version supported by the chosen node as shown below:
 
-| RPC spec version of your node | Starknet.js version to use                     |
-| :---------------------------: | ---------------------------------------------- |
-|            v0.7.x             | Starknet.js v6.24.1 or v7.6.4                  |
-|            v0.8.x             | Starknet.js v7.6.4 or v8.9.2                   |
-|            v0.9.x             | Starknet.js v8.9.2, v9.4.2, v10.8.0 or v11.7.0 |
-|            v0.10.0            | Starknet.js v9.4.2, v10.8.0 or v11.7.0         |
-|            v0.10.1            | Not supported                                  |
-|            v0.10.2            | Starknet.js v10.8.0 or v11.7.0                 |
-|            v0.10.3            | Starknet.js v10.8.0 or v11.7.0                 |
-|            v0.10.4            | Starknet.js v10.8.0 or v11.7.0                 |
-|            v0.10.5            | Starknet.js v11.7.0 (1)                        |
+| RPC spec version of your node | Starknet.js version to use                      |
+| :---------------------------: | ----------------------------------------------- |
+|            v0.7.x             | Starknet.js v6.24.1 or v7.6.4                   |
+|            v0.8.x             | Starknet.js v7.6.4 or v8.9.2                    |
+|            v0.9.x             | Starknet.js v8.9.2, v9.4.2, v10.8.0 or v11.14.2 |
+|            v0.10.0            | Starknet.js v9.4.2, v10.8.0 or v11.14.2         |
+|            v0.10.1            | Not supported                                   |
+|            v0.10.2            | Starknet.js v10.8.0 or v11.14.2                 |
+|            v0.10.3            | Starknet.js v10.8.0 or v11.14.2                 |
+|            v0.10.4            | Starknet.js v10.8.0 or v11.14.2                 |
+|            v0.10.5            | Starknet.js v11.14.2 (1)                        |
 
 (1) Starknet.js v10.8.0 also works with a v0.10.5 node, because this revision changes nothing in the RPC. But `RpcProvider.create()` logs a warning, and `provider.setUpSpecVersion()` throws an error.
 
@@ -107,7 +107,7 @@ import { RpcProvider } from 'starknet';
 |  starknet-devnet v0.2.4 |      v0_7       |     N/A      |
 |  starknet-devnet v0.4.3 |      v0_8       |     N/A      |
 |  starknet-devnet v0.6.1 |      v0_9       |     N/A      |
-| starknet-devnet v0.10.0 |      v0_10      |     N/A      |
+| starknet-devnet v0.12.0 |      v0_10      |     N/A      |
 
 :::note
 
@@ -236,7 +236,7 @@ const myProvider = new RpcProvider({ nodeUrl: 'http://127.0.0.1:6060/v0_10' });
 Example of a connection to a local development node, with starknet-devnet:
 
 ```typescript
-// For RPC 0.10.x (starknet-devnet v0.10.0)
+// For RPC 0.10.x (starknet-devnet v0.12.0)
 const myProvider = new RpcProvider({ nodeUrl: 'http://127.0.0.1:5050/rpc' });
 
 // For RPC 0.9.x (starknet-devnet v0.6.1)
@@ -320,7 +320,7 @@ subscriptions only.
 
 ## Batch JSON-RPC
 
-The `BatchClient` class allows requests to be batched together in a single HTTP request, either by the interval amount or at the end of the callback queue if the batch is set to 0. By batching requests, we can reduce the overhead associated with handling individual requests.
+The `batch` option of `RpcProvider` groups requests together in a single HTTP request, either after the given interval, in milliseconds, or at the end of the callback queue when `batch` is set to 0. By batching requests, we can reduce the overhead associated with handling individual requests.
 
 #### Example of usage with RpcProvider
 
@@ -333,26 +333,6 @@ const [getBlockResponse, blockHashAndNumber, txCount] = await Promise.all([
   myBatchProvider.getBlock(),
   myBatchProvider.getBlockLatestAccepted(),
   myBatchProvider.getBlockTransactionCount('latest'),
-]);
-
-// ... usage of getBlockResponse, blockHashAndNumber, txCount
-```
-
-#### Example of direct usage of underlying BatchClient class
-
-```typescript
-const myProvider = new RpcProvider();
-
-const myBatchClient = new BatchClient({
-  nodeUrl: myProvider.channel.nodeUrl,
-  headers: myProvider.channel.headers,
-  interval: 0,
-});
-
-const [getBlockResponse, blockHashAndNumber, txCount] = await Promise.all([
-  myBatchClient.getBlock(),
-  myBatchClient.getBlockLatestAccepted(),
-  myBatchClient.getBlockTransactionCount('latest'),
 ]);
 
 // ... usage of getBlockResponse, blockHashAndNumber, txCount

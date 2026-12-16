@@ -1,0 +1,65 @@
+# ~~Type Alias: DECLARE\_TXN\_V1~~
+
+> **DECLARE\_TXN\_V1** = `object`
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:428
+
+## Deprecated
+
+Starknet 0.14 will not support this transaction
+
+## Properties
+
+### ~~type~~
+
+> **type**: [`TXN_TYPE_DECLARE`](TXN_TYPE_DECLARE.md)
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:429
+
+***
+
+### ~~sender\_address~~
+
+> **sender\_address**: [`ADDRESS`](ADDRESS.md)
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:430
+
+***
+
+### ~~max\_fee~~
+
+> **max\_fee**: [`FELT`](FELT.md)
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:431
+
+***
+
+### ~~version~~
+
+> **version**: *typeof* [`V1`](../../../../../../variables/ETransactionVersion.md#v1) \| *typeof* [`F1`](../../../../../../variables/ETransactionVersion.md#f1)
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:432
+
+***
+
+### ~~signature~~
+
+> **signature**: [`SIGNATURE`](SIGNATURE.md)
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:433
+
+***
+
+### ~~nonce~~
+
+> **nonce**: [`FELT`](FELT.md)
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:434
+
+***
+
+### ~~class\_hash~~
+
+> **class\_hash**: [`FELT`](FELT.md)
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/components.d.ts:435
