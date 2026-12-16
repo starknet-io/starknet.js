@@ -2,15 +2,14 @@
 
 ## Supported versions
 
-Security fixes are applied to the current major release line and to the active pre-release line only.
+Security fixes are made on the `develop` branch only. They ship in a new release of the current major line, first under the npm `next` tag, then promoted to `latest`. A published release is never patched afterwards, an older 11.x one included.
 
-| Version            | Supported       | npm tag          |
-| ------------------ | --------------- | ---------------- |
-| 10.x               | Yes             | `latest`, `next` |
-| 11.x (pre-release) | Yes             | `beta`           |
-| 9.x and earlier    | No, end-of-life |                  |
+| Version          | Supported                       | npm tag          |
+| ---------------- | ------------------------------- | ---------------- |
+| 11.x             | Yes, through a new 11.x release | `latest`, `next` |
+| 10.x and earlier | No, end-of-life                 |                  |
 
-Versions 7.x, 8.x and 9.x reached end-of-life in September 2026 and no longer receive security fixes. If you are on an unsupported version, upgrade to the latest 10.x release. The [migration guide](https://starknet-js.com/docs/guides/migrate) covers the breaking changes between major versions.
+Version 10.x reached end-of-life in December 2026, and versions 7.x, 8.x and 9.x in September 2026: they no longer receive security fixes. If you are on an unsupported version, upgrade to the newest 11.x release. The [migration guide](https://starknet-js.com/docs/guides/migrate) covers the breaking changes between major versions.
 
 ## Scope and assumptions
 

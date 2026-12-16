@@ -1,0 +1,19 @@
+# Interface: UNKNOWN\_ERROR
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/wallet-api/errors.d.ts:26
+
+## Properties
+
+### code
+
+> **code**: `163`
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/wallet-api/errors.d.ts:27
+
+***
+
+### message
+
+> **message**: `"An error occurred (UNKNOWN_ERROR)"`
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/wallet-api/errors.d.ts:28

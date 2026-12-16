@@ -225,9 +225,10 @@ export class RpcProvider implements ProviderInterface {
     return this.channel.getNonceForAddress(contractAddress, blockIdentifier);
   }
 
-  public async getBlock(): Promise<Block>;
+  // Same order as in ProviderInterface: TypeDoc copies its comments to these overloads by position.
   public async getBlock(blockIdentifier: 'pre_confirmed'): Promise<PreConfirmedBlock>;
   public async getBlock(blockIdentifier: 'latest'): Promise<Block>;
+  public async getBlock(): Promise<Block>;
   public async getBlock(blockIdentifier: BlockIdentifier): Promise<GetBlockResponse>;
   public async getBlock(blockIdentifier?: BlockIdentifier) {
     return this.channel

@@ -90,9 +90,8 @@ const COMPAT_ANCHOR_RULES: CompatAnchorRule[] = [
 /*
  * Only two frozen snapshots need this: 8.6.0 and 9.2.1, whose `guides/account/` pages sit
  * one level deeper than their `API/` tree but still carry `../API/classes/` links (and, in
- * 8.6.0, a `./doc_scripts/` one). The 6.24.1 and 7.6.4 guides are flat, so the test never
- * matches them and their links are already correct. The current guides use the right depth,
- * which makes this rule a no-op on any snapshot taken from them.
+ * 8.6.0, a `./doc_scripts/` one). The current guides use the right depth, which makes this
+ * rule a no-op on any snapshot taken from them.
  */
 const VERSIONED_GUIDE_LINK_RULES: VersionedGuideLinkRule[] = [
   {
@@ -276,20 +275,19 @@ const config: Config = {
       {
         docs: {
           sidebarPath: './sidebars.js',
-          // `www/docs` tracks the 11.x development line, so it is the default version and
-          // served at /docs/. `10.8.0` is a frozen copy of the 10.x line, which npm still
-          // serves under the `latest` tag, so it carries no banner either; the older
-          // snapshots are end-of-life and are flagged as unmaintained. Flag `10.8.0`
-          // unmaintained in turn only once 11.x takes over the `latest` tag — until then it
-          // is what `npm install starknet` gives, and the banner would say otherwise. Every
-          // new snapshot needs an explicit `banner` entry here.
+          // `www/docs` tracks the development line (`develop`), so it is the default version
+          // and served at /docs/. Each version promoted to the npm `latest` tag is frozen into
+          // a snapshot. The newest snapshot is what `npm install starknet` gives, so it carries
+          // no banner; the older ones are flagged as unmaintained. Keep four snapshots: drop
+          // the oldest one when you add a new one. Every new snapshot needs an explicit
+          // `banner` entry here.
           lastVersion: 'current',
           versions: {
             current: { label: '11.x', banner: 'none' },
-            '10.8.0': { banner: 'none' },
+            '11.14.2': { banner: 'none' },
+            '10.8.0': { banner: 'unmaintained' },
             '9.2.1': { banner: 'unmaintained' },
             '8.6.0': { banner: 'unmaintained' },
-            '7.6.4': { banner: 'unmaintained' },
           },
           async sidebarItemsGenerator(args) {
             const sidebarItems = await args.defaultSidebarItemsGenerator(args);

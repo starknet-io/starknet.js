@@ -59,18 +59,15 @@ Worth stating, because the release is a major: `CallData` and the `Signer` inter
 untouched, `Contract` only refuses, at compile time, a call form that did not work in v10
 (section 15), and `Account` changes in one place only — the lower-level
 `preparePaymasterTransaction` (section 14). `WebSocketChannel` keeps exactly the API it had in v10
-— same constructor options, same `subscribe*` methods, same events. No RPC spec version is added or
-dropped: 0.9 and 0.10.x remain supported, with 0.10.4 as the default. What left the package exports
-is listed above. Most of it had been marked `@deprecated` for at least three major versions; the
-rest is the v1 transaction API, which no live network has accepted for a long time.
+— same constructor options, same `subscribe*` methods, same events. No RPC spec version is dropped:
+0.9 and 0.10.x remain supported. Each v11 release uses as default the newest 0.10.x revision it
+supports. What left the package exports is listed above. Most of it had been marked `@deprecated`
+for at least three major versions; the rest is the v1 transaction API, which no live network has
+accepted for a long time.
 
 ### Migration in three minutes
 
 ```bash
-# while v11 is in beta
-npm install starknet@beta
-
-# once v11 is released
 npm install starknet@^11.0.0
 ```
 

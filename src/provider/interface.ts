@@ -116,10 +116,12 @@ export abstract class ProviderInterface {
    * const pending = await provider.getBlock('pre_confirmed');
    * ```
    */
-  public abstract getBlock(): Promise<Block>;
   public abstract getBlock(blockIdentifier: 'pre_confirmed'): Promise<PreConfirmedBlock>;
   public abstract getBlock(blockIdentifier: 'latest'): Promise<Block>;
+  public abstract getBlock(): Promise<Block>;
   public abstract getBlock(blockIdentifier: BlockIdentifier): Promise<GetBlockResponse>;
+  // The JSDoc above sits on the first overload, so that overload takes `blockIdentifier`: on the
+  // overload without argument, TypeDoc warns that the @param is unused. Keep the same order in RpcProvider.
 
   /**
    * Gets the contract class of the deployed contract.

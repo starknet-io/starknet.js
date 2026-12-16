@@ -1,0 +1,5 @@
+# Variable: ABI\_TYPE\_ENUM
+
+> **ABI\_TYPE\_ENUM**: `"enum"`
+
+Defined in: node\_modules/@starknet-io/starknet-types-09/dist/types/api/constants.d.ts:58
