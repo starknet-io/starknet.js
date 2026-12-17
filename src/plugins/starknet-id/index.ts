@@ -103,8 +103,9 @@ export class StarknetIdImpl {
     const contract = StarknetIdContract ?? getStarknetIdContract(chainId);
 
     try {
+      // Remove only the final ".stark", so "alice.starknet.stark" gives ["alice", "starknet"].
       const encodedDomain = starkName
-        .replace('.stark', '')
+        .slice(0, -'.stark'.length)
         .split('.')
         .map((part) => useEncoded(part).toString(10));
 

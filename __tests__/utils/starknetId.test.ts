@@ -1,4 +1,6 @@
 import { StarknetChainId } from '../../src/global/constants';
+import { StarknetIdImpl } from '../../src/plugins/starknet-id';
+import type { ProviderInterface } from '../../src/provider/interface';
 import {
   getStarknetIdContract,
   isStarkDomain,
@@ -111,5 +113,32 @@ describe('Should test StarknetId utils', () => {
     // the guard reports the same names as invalid, rather than resolving another account
     expect(isStarkDomain('Grug.stark')).toBe(false);
     expect(isStarkDomain('cafè.stark')).toBe(false);
+  });
+
+  test('Should send every label of a subdomain to the naming contract', async () => {
+    const callContract = jest.fn().mockResolvedValue(['0x123']);
+    const getChainId = jest.fn().mockResolvedValue(StarknetChainId.SN_MAIN);
+    const provider = { callContract, getChainId } as unknown as ProviderInterface;
+    const label = (text: string) => useEncoded(text).toString();
+
+    // The calldata holds the number of labels, the encoded labels, then an empty hint.
+    // Only the final ".stark" is removed: a label that starts with "stark" stays whole.
+    await StarknetIdImpl.getAddressFromStarkName(provider, 'alice.starknet.stark');
+    expect(callContract.mock.calls[0][0].calldata).toEqual([
+      '2',
+      label('alice'),
+      label('starknet'),
+      '0',
+    ]);
+
+    // A label equal to "stark" stays in its place too.
+    await StarknetIdImpl.getAddressFromStarkName(provider, 'x.stark.y.stark');
+    expect(callContract.mock.calls[1][0].calldata).toEqual([
+      '3',
+      label('x'),
+      label('stark'),
+      label('y'),
+      '0',
+    ]);
   });
 });
