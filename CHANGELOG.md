@@ -1,3 +1,9 @@
+## [11.14.3](https://github.com/starknet-foundation/starknet.js/compare/v11.14.2...v11.14.3) (2026-12-17)
+
+### Bug Fixes
+
+- **starknetId:** strip only the final .stark suffix when resolving a name ([baa0b16](https://github.com/starknet-foundation/starknet.js/commit/baa0b16eec70d4b6fab17ea740e7b7806b008dac))
+
 ## [11.14.2](https://github.com/starknet-foundation/starknet.js/compare/v11.14.1...v11.14.2) (2026-12-15)
 
 ### Bug Fixes
