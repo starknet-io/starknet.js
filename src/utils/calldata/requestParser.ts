@@ -53,7 +53,7 @@ import {
   CairoResult,
   CairoResultVariant,
 } from './enum';
-import extractTupleMemberTypes from './tuple';
+import extractTupleMemberTypes, { getNamedTupleMember } from './tuple';
 
 /**
  * All this module needs of a parser: how to turn a value of one abi type into its felts.
@@ -204,7 +204,8 @@ function parseTuple(element: object, typeStr: string): Tupled[] {
 
   return memberTypes.map((it: any, dx: number) => {
     return {
-      element: elements[dx],
+      // a member of a named tuple is read by its name: the order of the keys does not matter
+      element: it.name ? getNamedTupleMember(element, it.name, dx) : elements[dx],
       type: it.type ?? it,
     };
   });

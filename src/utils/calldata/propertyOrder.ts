@@ -23,7 +23,7 @@ import {
   CairoResult,
   CairoResultVariant,
 } from './enum';
-import extractTupleMemberTypes from './tuple';
+import extractTupleMemberTypes, { getNamedTupleMember } from './tuple';
 import { isUndefined, isString } from '../typed';
 import { CairoFixedArray } from '../cairoDataTypes/fixedArray';
 import { CairoByteArray } from '../cairoDataTypes/byteArray';
@@ -206,6 +206,18 @@ export default function orderPropsByAbi(
       // Cairo 0 specific: when Cairo 0 support is dropped, keep only `abiTypeCairoX`.
       // A member written `{ name, type }` comes from a Cairo 0 named tuple.
       const abiType: string = abiTypeCairoX?.type ? abiTypeCairoX.type : abiTypeCairoX; // Named tuple, or tuple
+      // Cairo 0 specific: when Cairo 0 support is dropped, remove this `if` block.
+      // A member of a named tuple is read by its name: the order of the keys does not matter.
+      // The value is set directly, not with `setProperty`: for an undefined value,
+      // `setProperty` would take the key at the same position.
+      if (abiTypeCairoX?.name) {
+        const value = getNamedTupleMember(unorderedObject2, abiTypeCairoX.name, index);
+        Object.defineProperty(orderedObject, index.toString(), {
+          enumerable: true,
+          value: orderInput(value, abiType),
+        });
+        return orderedObject;
+      }
       setProperty(orderInput(unorderedObject2[myObjKeys[index]], abiType));
       return orderedObject;
     }, {});

@@ -5,6 +5,7 @@ import {
   CairoResult,
   CairoResultVariant,
   CallData,
+  cairo,
 } from '../../../src';
 import orderPropsByAbi from '../../../src/utils/calldata/propertyOrder';
 
@@ -300,6 +301,76 @@ describe('orderPropsByAbi', () => {
       expect(() => compileNamed('test::Point', { x: 1 })).toThrow(
         'Your object needs a property with key : y .'
       );
+    });
+  });
+
+  // Cairo 0 specific: when Cairo 0 support is dropped, remove this describe.
+  // A Cairo 0 named tuple gives a name to each member, like a struct. This abi lists `recipient`
+  // first, then `amount`. With recipient = 0x123 (291) and amount = 5, the calldata must be
+  // ['291', '5'], whatever the order of the keys in the object.
+  describe('a member of a Cairo 0 named tuple', () => {
+    const namedTuple = '(recipient: felt, amount: felt)';
+    const cairo0CallData = new CallData([
+      {
+        type: 'struct',
+        name: 'Wrap',
+        size: 2,
+        members: [{ name: 't', type: namedTuple, offset: 0 }],
+      },
+      {
+        type: 'function',
+        name: 'transfer_pair',
+        inputs: [{ name: 't', type: namedTuple }],
+        outputs: [],
+      },
+      { type: 'function', name: 'wrapped', inputs: [{ name: 'w', type: 'Wrap' }], outputs: [] },
+      {
+        type: 'constructor',
+        name: 'constructor',
+        inputs: [{ name: 't', type: namedTuple }],
+        outputs: [],
+      },
+    ]);
+
+    test('is read by its name, whatever the order of the keys', () => {
+      const calldata = cairo0CallData.compile('transfer_pair', {
+        t: { amount: 5, recipient: '0x123' },
+      });
+      expect(calldata).toEqual(['291', '5']);
+    });
+
+    test('is read by its name in a member of a struct', () => {
+      const calldata = cairo0CallData.compile('wrapped', {
+        w: { t: { amount: 5, recipient: '0x123' } },
+      });
+      expect(calldata).toEqual(['291', '5']);
+    });
+
+    // `Deployer.buildDeployerCall` compiles the arguments of a constructor with this same call.
+    // This is the path of GHSA-5v3j-x5p9-4grp.
+    test('is read by its name in the arguments of a constructor', () => {
+      const calldata = cairo0CallData.compile('constructor', {
+        t: { amount: 5, recipient: '0x123' },
+      });
+      expect(calldata).toEqual(['291', '5']);
+    });
+
+    test('is read by its position in an object made by cairo.tuple()', () => {
+      const calldata = cairo0CallData.compile('transfer_pair', { t: cairo.tuple('0x123', 5) });
+      expect(calldata).toEqual(['291', '5']);
+    });
+
+    test('ignores a property the abi does not declare, even when it comes first', () => {
+      const calldata = cairo0CallData.compile('transfer_pair', {
+        t: { memo: 7, recipient: '0x123', amount: 5 },
+      });
+      expect(calldata).toEqual(['291', '5']);
+    });
+
+    test('is refused with its name when the object lacks it', () => {
+      expect(() =>
+        cairo0CallData.compile('transfer_pair', { t: { to: '0x123', value: 5 } })
+      ).toThrow('Your object needs a property with key : recipient .');
     });
   });
 });

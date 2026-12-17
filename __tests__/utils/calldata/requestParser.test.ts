@@ -364,6 +364,20 @@ describe('requestParser', () => {
       );
     });
 
+    test('should read a named tuple member by its name, whatever the order of the keys', () => {
+      // the abi lists `recipient` first: 0x123 (291) must come first, then the amount 5
+      const args = [{ amount: 5, recipient: '0x123' }];
+      const argsIterator = args[Symbol.iterator]();
+      const parsedField = parseCalldataField({
+        argsIterator,
+        input: getAbiEntry('(recipient: felt, amount: felt)'),
+        structs: getAbiStructs(),
+        enums: getAbiEnums(),
+        parser: new AbiParser0([getAbiEntry('(recipient: felt, amount: felt)')]),
+      });
+      expect(parsedField).toEqual(['291', '5']);
+    });
+
     test('should throw an error if there is missing parameter for type Struct', () => {
       const args = ['test'];
       const argsIterator = args[Symbol.iterator]();
