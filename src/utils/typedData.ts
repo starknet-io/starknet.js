@@ -548,7 +548,8 @@ export function encodeValue(
       }
       case 'string': {
         if (revision === Revision.ACTIVE) {
-          const byteArray = byteArrayFromString(data as string);
+          assert(isString(data), `Type mismatch for ${type} ${data}`);
+          const byteArray = byteArrayFromString(data);
           const elements = [
             byteArray.data.length,
             ...byteArray.data,

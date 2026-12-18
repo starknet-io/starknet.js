@@ -407,6 +407,13 @@ describe('typedData', () => {
     ])('out of bounds - $type', ({ type }) => {
       expect(() => getMessageHash(baseTypes(type), exampleAddress)).toThrow(RegExp(type));
     });
+
+    // A non-string value would otherwise be signed as its text form, e.g. 5 as "5".
+    test.each([5, 5n, true, {}, [1, 2]])('type mismatch - string %p', (value) => {
+      expect(() => getMessageHash(baseTypes('string', value), exampleAddress)).toThrow(
+        'Type mismatch for string'
+      );
+    });
   });
 
   describe('preset type shadowing (SNIP-12 reserved names)', () => {
