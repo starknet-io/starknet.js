@@ -19,4 +19,16 @@ describe('Error utility tests', () => {
     expect(error.isType('BLOCK_NOT_FOUND')).toBe(false);
     expect(error.isType('UNEXPECTED_ERROR')).toBe(true);
   });
+
+  test('RpcError recognizes INVALID_PROOF', () => {
+    // An invoke transaction with a bad `proof` field is refused with code 69 (RPC spec 0.10.5).
+    const baseError: RPC.RPCSPEC0105.INVALID_PROOF = {
+      code: 69,
+      message: 'The proof field in the invoke v3 transaction is invalid',
+    };
+    const error = new RpcError(baseError, 'starknet_addInvokeTransaction', {});
+
+    expect(error.isType('INVALID_PROOF')).toBe(true);
+    expect(error.isType('UNEXPECTED_ERROR')).toBe(false);
+  });
 });
