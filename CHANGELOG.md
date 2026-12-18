@@ -1,3 +1,9 @@
+## [11.14.4](https://github.com/starknet-foundation/starknet.js/compare/v11.14.3...v11.14.4) (2026-12-18)
+
+### Bug Fixes
+
+- **calldata:** read Cairo 0 named tuple members by name ([b7213e4](https://github.com/starknet-foundation/starknet.js/commit/b7213e4248c88855d09236d3b61280133c6cbf72))
+
 ## [11.14.3](https://github.com/starknet-foundation/starknet.js/compare/v11.14.2...v11.14.3) (2026-12-17)
 
 ### Bug Fixes
