@@ -1,7 +1,9 @@
 import { PAYMASTER_API } from './api';
 import * as Errors from './api';
 
-// NOTE: generated with scripts/generateRpcErrorMap.js
+// Maintained by hand. First the errors of the default RPC spec (`./api`), sorted by code,
+// then the SNIP-29 paymaster errors. When a new RPC spec revision adds an error, add it here
+// and add its code in src/utils/errors/rpc.ts.
 export type RPC_ERROR_SET = {
   FAILED_TO_RECEIVE_TXN: Errors.FAILED_TO_RECEIVE_TXN;
   NO_TRACE_AVAILABLE: Errors.NO_TRACE_AVAILABLE;
@@ -36,6 +38,7 @@ export type RPC_ERROR_SET = {
   INVALID_SUBSCRIPTION_ID: Errors.INVALID_SUBSCRIPTION_ID;
   TOO_MANY_ADDRESSES_IN_FILTER: Errors.TOO_MANY_ADDRESSES_IN_FILTER;
   TOO_MANY_BLOCKS_BACK: Errors.TOO_MANY_BLOCKS_BACK;
+  INVALID_PROOF: Errors.INVALID_PROOF;
   COMPILATION_ERROR: Errors.COMPILATION_ERROR;
   //
   INVALID_ADDRESS: PAYMASTER_API.INVALID_ADDRESS;

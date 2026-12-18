@@ -91,8 +91,9 @@ namespaces (`hash`, `num`, `cairo`, `shortString`, …).
 | `global/`            | Global config, constants, and logger.                                                                                                                                                         |
 
 Multiple RPC spec versions are supported simultaneously (e.g. `v0_8`, `v0_9`); the
-pinned `starknet_specs` dev-dependencies define them. Be version-aware when touching
-`channel/`, `provider/`, or `types/api`.
+pinned `@starknet-io/starknet-types-*` dependencies (aliases of `@starknet-io/types-js`,
+one per spec version) define them. Be version-aware when touching `channel/`,
+`provider/`, or `types/api`.
 
 Spec version and transport are two independent axes: the same channel code runs over
 HTTP or over a WebSocket, and only `channel/transport/` knows which. A change that ties

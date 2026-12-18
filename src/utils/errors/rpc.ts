@@ -1,6 +1,7 @@
 import { RPC_ERROR_SET } from '../../types';
 
-// NOTE: generated with scripts/generateRpcErrorMap.js
+// Maintained by hand, in the order of RPC_ERROR_SET (src/types/errors.ts).
+// TypeScript checks that every name of RPC_ERROR_SET is here, with its exact code.
 const errorCodes: { [K in keyof RPC_ERROR_SET]: RPC_ERROR_SET[K]['code'] } = {
   FAILED_TO_RECEIVE_TXN: 1,
   NO_TRACE_AVAILABLE: 10,
@@ -35,6 +36,7 @@ const errorCodes: { [K in keyof RPC_ERROR_SET]: RPC_ERROR_SET[K]['code'] } = {
   INVALID_SUBSCRIPTION_ID: 66,
   TOO_MANY_ADDRESSES_IN_FILTER: 67,
   TOO_MANY_BLOCKS_BACK: 68,
+  INVALID_PROOF: 69,
   COMPILATION_ERROR: 100,
   //
   INVALID_ADDRESS: 150,
