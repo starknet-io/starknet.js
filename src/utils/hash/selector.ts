@@ -161,7 +161,7 @@ export function getL2MessageHash(
     l1FromAddress,
     l2ToAddress,
     l1Nonce,
-    l2Selector,
+    getSelector(l2Selector),
     l2Calldata.length,
     ...l2Calldata,
   ]);

@@ -95,6 +95,20 @@ describe('L1->L2 messaging', () => {
     );
   });
 
+  test('getL2MessageHash with a function name as selector', () => {
+    expect(getSelectorFromName('handle_token_deposit')).toBe(`0x${l2Selector.toString(16)}`);
+    const l1ToL2MessageHash = hash.getL2MessageHash(
+      l1FromAddress,
+      l2ToAddress,
+      'handle_token_deposit',
+      payload,
+      l1Nonce
+    );
+    expect(l1ToL2MessageHash).toBe(
+      '0x2e350fa9d830482605cb68be4fdb9f0cb3e1f95a0c51623ac1a5d1bd997c2090'
+    );
+  });
+
   test('calculateL2MessageTxHash', () => {
     // L1->L2 https://sepolia.starkscan.co/tx/0x067d959200d65d4ad293aa4b0da21bb050a1f669bce37d215c6edbf041269c07
     const l2TxHash = hash.calculateL2MessageTxHash(
