@@ -708,5 +708,90 @@ describe('Account - Paymaster integration', () => {
 
       expect(result).toEqual({ transaction_hash: '0x123' });
     });
+
+    test('should throw if maxFeeInGasToken is 0 or 0n and the fee is non-zero', async () => {
+      const details: PaymasterDetails = {
+        feeMode: { mode: 'default', gasToken: '0x456' },
+      };
+
+      await expect(
+        getAccount().executePaymasterTransaction(originalCalls, details, 0n)
+      ).rejects.toThrow('Gas token price is too high');
+
+      await expect(
+        getAccount().executePaymasterTransaction(originalCalls, details, 0)
+      ).rejects.toThrow('Gas token price is too high');
+    });
+
+    test('should compare string fee and string maxFeeInGasToken numerically, not lexicographically', async () => {
+      const details: PaymasterDetails = {
+        feeMode: { mode: 'default', gasToken: '0x456' },
+      };
+      const buildWithFee = (feeAmount: string, calldataAmount: string) => ({
+        ...paymasterResponse,
+        fee: {
+          ...paymasterResponse.fee,
+          suggested_max_fee_in_gas_token: feeAmount,
+        },
+        typed_data: {
+          ...typedData,
+          message: {
+            ...typedData.message,
+            Calls: [
+              ...originalCallsAsOutsideCalls,
+              {
+                To: '0x456',
+                Selector: hash.getSelectorFromName('transfer'),
+                Calldata: ['0xfee', calldataAmount, '0'],
+              },
+            ],
+          },
+        },
+      });
+
+      // Hex strings: 0x1000 (4096) > 0x900 (2304), even though '0x1000' < '0x900' lexicographically.
+      getAccount().paymaster.buildTransaction = jest
+        .fn()
+        .mockResolvedValue(buildWithFee('0x1000', '4096'));
+      await expect(
+        getAccount().executePaymasterTransaction(originalCalls, details, '0x900')
+      ).rejects.toThrow('Gas token price is too high');
+
+      // Decimal strings: 1000 > 900, even though '1000' < '900' lexicographically.
+      getAccount().paymaster.buildTransaction = jest
+        .fn()
+        .mockResolvedValue(buildWithFee('1000', '1000'));
+      await expect(
+        getAccount().executePaymasterTransaction(originalCalls, details, '900')
+      ).rejects.toThrow('Gas token price is too high');
+
+      // Mixed hex/decimal strings: 0x4b0 (1200) > 1000, even though '0x4b0' < '1000' lexicographically.
+      getAccount().paymaster.buildTransaction = jest
+        .fn()
+        .mockResolvedValue(buildWithFee('0x4b0', '1200'));
+      await expect(
+        getAccount().executePaymasterTransaction(originalCalls, details, '1000')
+      ).rejects.toThrow('Gas token price is too high');
+
+      // Converse: 0x900 (2304) <= 0x1000 (4096), even though '0x900' > '0x1000' lexicographically.
+      getAccount().paymaster.buildTransaction = jest
+        .fn()
+        .mockResolvedValue(buildWithFee('0x900', '2304'));
+      const result = await getAccount().executePaymasterTransaction(
+        originalCalls,
+        details,
+        '0x1000'
+      );
+      expect(result).toEqual({ transaction_hash: '0x123' });
+
+      // Zero ceiling still allows a zero fee.
+      getAccount().paymaster.buildTransaction = jest.fn().mockResolvedValue(buildWithFee('0', '0'));
+      const zeroFeeResult = await getAccount().executePaymasterTransaction(
+        originalCalls,
+        details,
+        0n
+      );
+      expect(zeroFeeResult).toEqual({ transaction_hash: '0x123' });
+    });
   });
 });

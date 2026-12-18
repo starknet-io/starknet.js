@@ -291,9 +291,10 @@ export const assertPaymasterTransactionSafety = (
       );
 
       // If maxFeeInGasToken is provided, also enforce the user-approved ceiling
-      if (maxFeeInGasToken) {
+      if (maxFeeInGasToken !== undefined) {
         assert(
-          preparedTransaction.fee.suggested_max_fee_in_gas_token <= maxFeeInGasToken,
+          toBigInt(preparedTransaction.fee.suggested_max_fee_in_gas_token) <=
+            toBigInt(maxFeeInGasToken),
           'Gas token price is too high'
         );
       }
