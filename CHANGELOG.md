@@ -1,3 +1,9 @@
+## [11.14.5](https://github.com/starknet-foundation/starknet.js/compare/v11.14.4...v11.14.5) (2026-12-18)
+
+### Bug Fixes
+
+- **errors:** add INVALID_PROOF to the RPC error set and drop the dead error map script ([bf28012](https://github.com/starknet-foundation/starknet.js/commit/bf28012dd5b1848c89efb9e96b5bf53b59a0ed0a))
+
 ## [11.14.4](https://github.com/starknet-foundation/starknet.js/compare/v11.14.3...v11.14.4) (2026-12-18)
 
 ### Bug Fixes
