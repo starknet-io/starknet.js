@@ -117,3 +117,38 @@ export default function extractTupleMemberTypes(type: string): (string | object)
   // Cairo 0 specific: when Cairo 0 support is dropped, keep only the Cairo 1 branch.
   return isCairo1Type(type) ? extractCairo1Tuple(type) : extractCairo0Tuple(type);
 }
+
+// Cairo 0 specific: when Cairo 0 support is dropped, remove this function.
+/**
+ * Read the value of one member of a Cairo 0 named tuple.
+ *
+ * The value is read by the name of the member, as in a struct: the order of the keys does not
+ * matter. An object made by `cairo.tuple()`, or a JS array, has the keys '0', '1'... instead of
+ * the names: the value is then read by position.
+ * @param {object} tuple the named tuple, as the user wrote it
+ * @param {string} name the name of the member in the abi
+ * @param {number} index the position of the member in the abi
+ * @returns {unknown} the value of the member
+ * @example
+ * ```typescript
+ * // abi type of the tuple: (recipient: felt, amount: felt)
+ * const result = getNamedTupleMember({ amount: 5, recipient: '0x123' }, 'recipient', 0);
+ * // result = '0x123'
+ * const result2 = getNamedTupleMember(cairo.tuple('0x123', 5), 'recipient', 0);
+ * // result2 = '0x123'
+ * getNamedTupleMember({ to: '0x123', value: 5 }, 'recipient', 0);
+ * // throws Error: Your object needs a property with key : recipient .
+ * ```
+ */
+export function getNamedTupleMember(tuple: object, name: string, index: number): unknown {
+  // `as` is for TypeScript only: the object maps each key to its value
+  const members = tuple as Record<string, unknown>;
+  const keys = Object.keys(members);
+  if (keys.includes(name)) {
+    return members[name];
+  }
+  if (keys.includes(String(index))) {
+    return members[String(index)];
+  }
+  throw new Error(`Your object needs a property with key : ${name} .`);
+}
