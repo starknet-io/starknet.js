@@ -1,7 +1,9 @@
 // Cairo 0 specific: when Cairo 0 support is dropped, remove this file.
 import validateFields from '../../../src/utils/calldata/validate';
 import {
+  CairoFelt252,
   CairoOption,
+  CairoUint8,
   CairoResult,
   ETH_ADDRESS,
   Literal,
@@ -622,5 +624,41 @@ describe('validateFields', () => {
         )
       );
     });
+  });
+});
+
+
+describe('validateNonZero with Cairo scalar instances', () => {
+  test('accepts CairoUint8 instance for NonZero<u8>', () => {
+    expect(() =>
+      validateFields(
+        getFunctionAbi('core::zeroable::NonZero::<core::integer::u8>'),
+        [new CairoUint8(5)],
+        getAbiStructs(),
+        getAbiEnums()
+      )
+    ).not.toThrow();
+  });
+
+  test('rejects zero CairoUint8 instance with the NonZero error', () => {
+    expect(() =>
+      validateFields(
+        getFunctionAbi('core::zeroable::NonZero::<core::integer::u8>'),
+        [new CairoUint8(0)],
+        getAbiStructs(),
+        getAbiEnums()
+      )
+    ).toThrow('Validate: value 0 is not authorized in NonZero uint type.');
+  });
+
+  test('accepts CairoFelt252 instance for NonZero<felt252>', () => {
+    expect(() =>
+      validateFields(
+        getFunctionAbi('core::zeroable::NonZero::<core::felt252>'),
+        [new CairoFelt252(5)],
+        getAbiStructs(),
+        getAbiEnums()
+      )
+    ).not.toThrow();
   });
 });

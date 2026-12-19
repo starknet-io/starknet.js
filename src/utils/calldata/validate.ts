@@ -341,27 +341,28 @@ const validateNonZero = (parameter: any, input: AbiEntry) => {
     (isTypeUint(baseType) && baseType !== CairoUint512.abiSelector) || isTypeFelt(baseType),
     `Validate: ${input.name} type is not authorized for NonZero type.`
   );
+  const value: any = unwrapCairoScalar(parameter, baseType);
   switch (true) {
     case isTypeFelt(baseType):
-      validateFelt(parameter, input);
+      validateFelt(value, { name: input.name, type: baseType });
       assert(
-        BigInt(parameter.toString(10)) > 0,
+        BigInt(value.toString(10)) > 0,
         'Validate: value 0 is not authorized in NonZero felt252 type.'
       );
       break;
     case isTypeUint(baseType):
-      validateUint(parameter, { name: '', type: baseType });
+      validateUint(value, { name: '', type: baseType });
 
       switch (baseType) {
         case Uint.u256:
           assert(
-            new CairoUint256(parameter).toBigInt() > 0,
+            new CairoUint256(value).toBigInt() > 0,
             'Validate: value 0 is not authorized in NonZero uint256 type.'
           );
           break;
         default:
           assert(
-            toBigInt(parameter) > 0,
+            toBigInt(value) > 0,
             'Validate: value 0 is not authorized in NonZero uint type.'
           );
       }
